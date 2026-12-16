@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f3f4f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@700&display=swap">
 <script>
   (function(){ try { var t = localStorage.getItem('theme') || 'system';
     if (t !== 'system') document.documentElement.dataset.theme = t; } catch(e){} })();
@@ -270,7 +270,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
 .logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#fff;
   box-shadow:0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent);position:relative}
 .logo::after{content:"";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#fb7185;border:3px solid var(--bg)}
-.logo .ic{width:26px;height:26px} .logo svg{stroke-width:2.5}
+.logo .ic{width:26px;height:26px;color:#fff;font-size:inherit} .logo svg{stroke-width:2.5}
 .brand b{font-size:22px;font-weight:800;letter-spacing:-.02em;display:block;line-height:1.1}
 .brand span{color:var(--muted);font-size:14px}
 .auth .panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px}
@@ -297,7 +297,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
 .swipe-under[data-dir=r] .sw-l, .swipe-under[data-dir=l] .sw-r{visibility:hidden}
 .swipe-under span{display:flex;align-items:center;gap:6px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .swipe.arm-r .sw-r, .swipe.arm-l .sw-l{transform:scale(1.12)}
-.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);bottom:calc(96px + env(safe-area-inset-bottom) + var(--kb));
+.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);bottom:calc(var(--bar-h, 0px) + var(--kb) + 14px + env(safe-area-inset-bottom) * var(--no-bar, 0));
   background:#111827;color:#fff;padding:12px 16px;border-radius:14px;font-size:15px;font-weight:600;z-index:60;opacity:0;transform:translateY(8px);
   transition:opacity .2s, transform .2s;pointer-events:none;display:flex;align-items:center;gap:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 :root[data-theme=dark] .toast{background:#2a2f3d}
@@ -309,6 +309,51 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
 .confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 #view{will-change:transform}
+/* логотип у стилі Кіно·Вдвох */
+.wordmark{font-family:'Unbounded', var(--font);font-weight:700;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;color:var(--text);display:inline-flex;align-items:center}
+.wordmark i{display:inline-block;width:.24em;height:.24em;border-radius:50%;background:var(--accent);margin:0 .1em;transform:translateY(.04em)}
+.top h1.wordmark{font-size:23px}
+.brand .wordmark{font-size:25px}
+
+/* ---------- підказки з історії ---------- */
+.composer-col{flex:1;min-width:0}
+.suggest{display:flex;gap:8px;overflow-x:auto;padding:0 0 9px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.suggest::-webkit-scrollbar{display:none}
+.chip-btn{flex:0 0 auto;height:34px;padding:0 13px 0 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);
+  font-weight:600;font-size:14px;display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:var(--shadow-sm)}
+.chip-btn .ic{color:var(--accent)}
+.chip-btn:active{transform:scale(.96)}
+
+/* ---------- відділи ---------- */
+.cat-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.05em}
+.cat-head:first-child{margin-top:4px}
+.cat-head .n{color:var(--faint);font-weight:600}
+.cat-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+
+/* ---------- пункт: текст, ручка ---------- */
+.item-text{flex:1;min-width:0;padding:13px 0;font-size:16.5px;cursor:pointer;word-break:break-word;line-height:1.35}
+.drag{width:30px;height:42px;display:flex;align-items:center;justify-content:center;color:var(--faint);touch-action:none;cursor:grab;flex:0 0 auto;margin-right:-6px}
+.drag .ic{width:18px;height:18px}
+.item.done .drag{display:none}
+.item.dragging{z-index:5}
+.item.dragging .item-inner{box-shadow:0 12px 30px -8px rgba(16,24,40,.28);background:var(--surface);transition:none}
+.item.dragging .item-inner::before{display:none}
+body.is-dragging{user-select:none;-webkit-user-select:none}
+
+/* ---------- шторка пункту ---------- */
+.sheet .pad{padding:0 10px 4px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;padding:2px 10px 8px}
+.opt{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;background:var(--surface)}
+.opt.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.opt.sel .cat-dot{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.sheet .field{height:48px}
+
+/* ---------- кошик ---------- */
+.trash-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow-sm)}
+.trash-row + .trash-row{margin-top:8px}
+.trash-row .tile{width:40px;height:40px;border-radius:12px}
+.restore{height:36px;padding:0 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px}
+.lead-muted{color:var(--muted);font-size:14px;margin:4px 4px 14px}
 </style>
 </head>
 <body>
@@ -380,7 +425,12 @@ const ICONS = {
   palette: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
   send: '<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',
   install: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>',
-  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>'
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+  grip: '<circle cx="9" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="17.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="17.5" r="1.3" fill="currentColor" stroke="none"/>',
+  itemHist: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/>',
+  layers: '<path d="M12 3.5l8.5 4.5L12 12.5 3.5 8z"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/>',
+  bin: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>'
 };
 function icon(name, cls = '') {
   const s = document.createElement('span');
@@ -436,6 +486,78 @@ function parseLines(text) {
 }
 const isTouch = matchMedia('(hover:none)').matches;
 
+/* ================= Відділи магазину ================= */
+const CATS = [
+  ['veg', 'Овочі й фрукти', '#22c55e'], ['meat', 'М\'ясо й риба', '#ef4444'], ['dairy', 'Молочне й яйця', '#38bdf8'],
+  ['bread', 'Хліб і випічка', '#d97706'], ['grocery', 'Бакалія', '#b45309'], ['drinks', 'Напої', '#6366f1'],
+  ['sweets', 'Солодке й снеки', '#ec4899'], ['frozen', 'Заморожене', '#06b6d4'], ['home', 'Побут і гігієна', '#8b5cf6'],
+  ['pharm', 'Аптека', '#14b8a6'], ['other', 'Інше', '#94a3b8']
+];
+const CAT = Object.fromEntries(CATS.map(([k, n, c]) => [k, { name: n, color: c }]));
+// "=слово" — точний збіг слова, інакше — початок слова (основа)
+const CAT_WORDS = {
+  home: ['мил', 'шампун', 'гель', 'зубн', 'щітк', 'туалетн', 'папір', 'сервет', 'губк', 'засіб', 'засоб', 'порошок', 'пакет', 'фольг', 'плівк',
+    'вугіл', 'вугл', 'дров', 'розпал', 'сірник', 'запальн', 'свічк', 'батарейк', 'памперс', 'підгузк', 'прокладк', 'дезодор', 'крем', 'бритв', 'фейрі', 'капсул',
+    'відбілюв', 'рукавич', 'смітт', 'контейнер', 'шампур', 'тарілк', 'стаканчик', 'одноразов'],
+  pharm: ['ліки', 'таблет', 'пластир', 'бинт', 'вітамін', 'парацет', 'ібупроф', 'нурофен', 'крапл', 'мазь', 'сироп', 'термометр', 'антисепт', '=йод', 'аптечк', 'знеболюв'],
+  frozen: ['заморож', 'пельмен', 'вареник', 'морозив', '=лід', 'льоду'],
+  meat: ['м\'яс', 'мяс', 'свин', 'ялович', 'телят', 'курк', 'куряч', 'курят', 'філе', 'крил', 'стегн', 'гомілк', 'фарш', 'шашлик', 'ковбас', 'сосиск', 'сардел',
+    'бекон', 'шинк', '=сало', 'риб', 'лосос', 'семг', 'форел', 'оселед', 'скумбр', 'тунц', 'креветк', 'кальмар', 'печінк', 'індич', 'качк', 'баранин', 'шия', 'шиї', 'реберц', 'ребр', 'балик', 'нагетс'],
+  dairy: ['молок', 'молоч', 'кефір', 'йогурт', 'сметан', 'вершк', '=сир', 'сиру', 'сирок', 'сирк', 'твор', 'масло', 'яйц', 'яєць', 'ряжанк', 'моцарел', 'пармезан', 'бринз', 'сулугун', 'халумі', 'фета'],
+  bread: ['хліб', 'хліб', 'батон', 'булк', 'булоч', 'багет', 'лаваш', 'круасан', 'тост', '=піта', 'сухар', 'бублик', 'паляниц'],
+  drinks: ['=вода', 'води', 'мінерал', 'сік', 'соку', 'соки', '=кола', 'пепсі', 'лимонад', 'газов', 'пиво', 'пива', '=вино', 'вина', 'вин', 'горілк', 'віскі', 'коньяк', '=ром',
+    'шампан', 'енергет', 'узвар', 'компот', 'квас', 'тонік', 'глінтвейн', 'мартіні', 'сидр'],
+  sweets: ['шокол', 'цукерк', 'печив', 'торт', 'тістеч', 'чіпс', 'сухарик', 'горіх', 'насіння', 'попкорн', 'вафл', 'зефір', 'мармелад', 'батончик', 'снек', 'халва', 'пряник', 'круасанчик'],
+  grocery: ['макарон', 'спагет', '=паста', 'рис', 'гречк', 'круп', 'борошн', 'цукор', 'цукру', '=сіль', 'солі', 'олі', 'оцет', 'спеці', 'приправ', 'соус', 'кетчуп', 'майонез',
+    'гірчиц', 'консерв', 'горох', 'квасол', 'нут', '=чай', 'чаю', 'кава', 'кави', 'вівсян', 'мюслі', 'пластівц', '=мед', 'меду', 'варення', 'тушонк', 'хрін', 'аджик', 'маринад', 'оливк', 'маслин', 'кукурудз'],
+  veg: ['помідор', 'томат', 'огір', 'огірк', 'капуст', 'картоп', 'картопл', 'морк', 'цибул', 'часник', 'буряк', 'перц', 'перець', 'кабач', 'баклаж', 'гриб', 'печериц',
+    'зелен', 'кріп', 'петруш', 'салат', 'шпинат', 'рукол', 'яблук', 'банан', 'апельсин', 'мандарин', 'лимон', 'лайм', 'груш', 'виноград', 'ківі', 'авокад', 'ягід', 'ягод',
+    'полуниц', 'кавун', 'диня', 'гарбуз', 'редис', 'імбир', 'броколі', 'овоч', 'фрукт', 'персик', 'слив', 'черешн', 'вишн', 'малин', 'чорниц', 'гранат', 'базилік', 'селер', 'цукіні']
+};
+const CAT_ORDER = ['home', 'pharm', 'frozen', 'meat', 'dairy', 'bread', 'drinks', 'sweets', 'grocery', 'veg'];
+function guessCat(text) {
+  const words = (text || '').toLowerCase().replace(/[’ʼ`]/g, '\'').split(/[^a-zа-яіїєґё']+/i).filter(Boolean);
+  for (const cat of CAT_ORDER) {
+    for (const stem of CAT_WORDS[cat]) {
+      if (stem[0] === '=' ? words.includes(stem.slice(1)) : words.some(w => w.startsWith(stem))) return cat;
+    }
+  }
+  return 'other';
+}
+
+/* ================= Історія пунктів (для підказок) ================= */
+let itemHist = {};
+let unsubHistory = null;
+const historyRef = () => doc(db, 'pairs', pairId, 'meta', 'history');
+// "Свиняча шия — 1,2 кг" → "Свиняча шия"
+function baseName(text) {
+  let t = (text || '').replace(/\s+[—–-]\s+.*$/, '')
+    .replace(/[,(]?\s*\d+([.,]\d+)?\s*(кг|г|гр|л|мл|шт|уп|пач\w*|бут\w*|бан\w*|пак\w*)?\.?\s*\)?\s*$/i, '').trim();
+  if (!t) t = (text || '').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function hkey(text) {
+  const s = baseName(text).toLowerCase();
+  let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return 'k' + (h >>> 0).toString(36);
+}
+function rememberItems(texts, catFor) {
+  if (!pairId || !texts.length) return;
+  const w = {};
+  const now = Date.now();
+  texts.forEach(t => {
+    const k = hkey(t), base = baseName(t);
+    w[k] = { t: base, n: increment(1), l: now };
+    const c = catFor?.(t); if (c) w[k].c = c;
+  });
+  track(setDoc(historyRef(), { w }, { merge: true }));
+}
+function rememberCat(text, cat) {
+  if (!pairId) return;
+  track(setDoc(historyRef(), { w: { [hkey(text)]: { t: baseName(text), c: cat, l: Date.now() } } }, { merge: true }));
+}
+const catOf = (it) => it.cat || itemHist[hkey(it.text)]?.c || guessCat(it.text);
+
 /* ================= Тема ================= */
 function applyTheme(t) {
   try { localStorage.setItem('theme', t); } catch {}
@@ -466,6 +588,8 @@ addEventListener('offline', renderSync);
 
 /* ================= Стан ================= */
 let notes = [], notesLoaded = false;
+const live = () => notes.filter(n => !n.deletedAt);
+let purged = false;
 let unsubNotes = null, unsubItems = null, unsubProfiles = null, unsubPair = null;
 let items = [];
 const itemEls = new Map();
@@ -493,7 +617,7 @@ function flushPatch() {
 /* ================= Видалення з «Скасувати» ================= */
 const hiddenIds = new Set();
 const pendingDeletes = new Map();
-function rerenderAll() { if (homeEls) fillHome(); if (editor?.els?.activeUl) renderItems(); }
+function rerenderAll() { if (homeEls) fillHome(); if (editor?.els?.activeWrap) renderItems(); }
 function softDelete(key, label, run, onUndo) {
   hiddenIds.add(key); rerenderAll();
   const finish = () => {
@@ -589,10 +713,10 @@ function confetti() {
   document.body.append(box);
   setTimeout(() => box.remove(), 2400);
 }
-function openSheet(title, rows) {
+function openSheet(title, rows, onClose) {
   if (closeSheet) closeSheet();
   const wrap = h('div', { class: 'sheet-wrap' });
-  const close = () => { wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 260); if (closeSheet === close) closeSheet = null; };
+  const close = () => { if (onClose) { const f = onClose; onClose = null; f(); } wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 260); if (closeSheet === close) closeSheet = null; };
   wrap.append(h('div', { class: 'sheet-back', onclick: close }),
     h('div', { class: 'sheet', role: 'dialog' }, h('div', { class: 'grip' }), title ? h('div', { class: 'sheet-title' }, title) : null, ...rows));
   document.body.append(wrap);
@@ -610,6 +734,14 @@ function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify(seen)
 function markSeen(id) { if (!seen) seen = {}; seen[id] = Date.now(); saveSeen(); }
 const isNew = (n) => !!seen && n.updatedBy && n.updatedBy !== me() && (n.updatedAt || 0) > (seen[n.id] || 0);
 const partnerId = () => (pairData?.members || []).find(u => u !== me()) || null;
+
+/* тости не мають ховатися за нижньою панеллю */
+function fitBar() {
+  const hgt = bottombar.hidden ? 0 : bottombar.offsetHeight;
+  document.documentElement.style.setProperty('--bar-h', hgt + 'px');
+  document.documentElement.style.setProperty('--no-bar', hgt ? '0' : '1');
+}
+if (window.ResizeObserver) new ResizeObserver(fitBar).observe(bottombar);
 
 /* клавіатура на iPhone: піднімаємо нижню панель над нею */
 if (window.visualViewport) {
@@ -639,8 +771,9 @@ const cleanCode = (c) => (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const pairLink = () => location.origin + location.pathname + '?pair=' + (pairData?.code || '');
 
 function stopListeners() {
-  [unsubNotes, unsubProfiles, unsubItems, unsubPair].forEach(f => f && f());
-  unsubNotes = unsubProfiles = unsubItems = unsubPair = null;
+  [unsubNotes, unsubProfiles, unsubItems, unsubPair, unsubHistory].forEach(f => f && f());
+  unsubNotes = unsubProfiles = unsubItems = unsubPair = unsubHistory = null;
+  itemHist = {};
 }
 async function createPair() {
   for (let i = 0; i < 5; i++) {
@@ -717,8 +850,14 @@ function startApp() {
   unsubNotes = onSnapshot(query(notesCol(), orderBy('updatedAt', 'desc')), { includeMetadataChanges: true }, (snap) => {
     notes = snap.docs.map(d => ({ id: d.id, ...d.data() })); notesLoaded = true;
     if (!seen && !snap.metadata.fromCache) { seen = {}; notes.forEach(n => { seen[n.id] = Date.now(); }); saveSeen(); }
+    if (!snap.metadata.fromCache) purgeTrash();
     onNotesChanged(snap.metadata.fromCache);
   }, onErr);
+  unsubHistory = onSnapshot(historyRef(), (s) => {
+    itemHist = s.data()?.w || {};
+    if (editor?.els?.suggest) editor.els.renderSuggest();
+    if (editor?.els?.activeWrap) renderItems();
+  }, () => {});
   unsubProfiles = onSnapshot(profilesCol(), { includeMetadataChanges: true }, (snap) => {
     profiles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
     if (!snap.metadata.fromCache && !profiles[me()]) {
@@ -743,29 +882,30 @@ function renderMe() {
 
 /* ================= Шапка й нижня панель ================= */
 function setChrome(kind, opts = {}) {
-  if (!kind) { topbar.hidden = true; bottombar.hidden = true; return; }
+  if (!kind) { topbar.hidden = true; bottombar.hidden = true; fitBar(); return; }
   topbar.hidden = false;
   let inner;
   if (kind === 'home') {
     inner = h('div', { class: 'top-in' },
-      h('div', { style: 'flex:1;min-width:0' }, h('h1', {}, 'Нотатки'), syncNode),
+      h('div', { style: 'flex:1;min-width:0' }, h('h1', { class: 'wordmark' }, 'Нотатки', h('i'), 'Вдвох'), syncNode),
       h('button', { class: 'pair-btn', 'aria-label': 'Профіль і пара', onclick: () => { location.hash = '#/me'; } }));
   } else {
     inner = h('div', { class: 'top-in' },
-      h('button', { class: 'back', onclick: () => { location.hash = '#/'; } }, icon('back'), 'Назад'),
-      kind === 'profile' ? h('div', { class: 'title-sm' }, 'Профіль') : h('div', { class: 'spacer' }),
+      h('button', { class: 'back', onclick: () => { location.hash = opts.backTo || '#/'; } }, icon('back'), 'Назад'),
+      (opts.title || kind === 'profile') ? h('div', { class: 'title-sm' }, opts.title || 'Профіль') : h('div', { class: 'spacer' }),
       opts.actions ? h('button', { class: 'pill-btn', onclick: opts.actions }, icon('more', 'sm'), 'Дії') : null);
   }
   topbar.replaceChildren(inner);
   renderMe();
   bottombar.hidden = !opts.bottom;
   if (opts.bottom) bottombar.replaceChildren(h('div', { class: 'bottom-in' }, ...opts.bottom));
+  requestAnimationFrame(fitBar);
 }
 
 /* ================= Екран входу ================= */
 function brand(sub) {
   return h('div', { class: 'brand' }, h('div', { class: 'logo' }, icon('list')),
-    h('div', {}, h('b', {}, 'Нотатки·Вдвох'), h('span', {}, sub || 'Спільний блокнот для двох')));
+    h('div', {}, h('div', { class: 'wordmark' }, 'Нотатки', h('i'), 'Вдвох'), h('span', {}, sub || 'Спільний блокнот для двох')));
 }
 function showLogin() {
   setChrome(null); editor = null; homeEls = null; askedForProfile = false;
@@ -893,6 +1033,7 @@ function route() {
   homeEls = null;
   const m = location.hash.match(/^#\/n\/(.+)$/);
   if (location.hash === '#/me') renderProfile();
+  else if (location.hash === '#/trash') renderTrash();
   else if (m) openEditor(decodeURIComponent(m[1]));
   else renderHome();
   scrollTo(0, 0);
@@ -903,10 +1044,12 @@ function onNotesChanged(fromCache) {
     if (editor.waiting) {
       if (n) openEditor(editor.id);
       else if (!fromCache && notesLoaded) { toast('Нотатку не знайдено'); location.hash = '#/'; }
-    } else if (!n) {
-      if (!fromCache && !hiddenIds.has('n:' + editor.id)) { toast('Цю нотатку видалили'); editor = null; location.hash = '#/'; }
+    } else if (!n || n.deletedAt) {
+      if ((n || !fromCache) && !hiddenIds.has('n:' + editor.id)) { toast('Цю нотатку перенесли в кошик'); editor = null; location.hash = '#/'; }
     } else updateEditor(n);
   } else if (homeEls) fillHome();
+  else if (location.hash === '#/trash') renderTrash();
+  else if (location.hash === '#/me') refreshProfileIfOpen();
 }
 
 /* ================= Профіль ================= */
@@ -1000,6 +1143,7 @@ function renderProfile() {
     h('div', { class: 'group' }, h('div', { class: 'g-title' }, 'Пара'), pairBody),
     h('div', { class: 'group' }, h('div', { class: 'g-title' }, 'Вигляд'), h('div', { class: 'g-body g-pad' }, seg)),
     h('div', { class: 'group' }, h('div', { class: 'g-title' }, 'Дані'), h('div', { class: 'g-body' },
+      gRow('bin', 'Кошик', (() => { const c = notes.filter(n => n.deletedAt).length; return c ? `Нотаток у кошику: ${c}` : 'Порожній'; })(), () => { location.hash = '#/trash'; }),
       gRow('download', 'Завантажити всі нотатки', 'Резервна копія одним файлом', exportAll))),
     h('div', { class: 'group' }, h('div', { class: 'g-title' }, 'Акаунт'), h('div', { class: 'g-body' },
       gRow('key', 'Змінити пароль', 'Надішлемо лист на ' + myEmail(), async () => {
@@ -1064,7 +1208,7 @@ function renderHome() {
 function fillHome() {
   if (!homeEls) return;
   const q = search.trim().toLowerCase();
-  let list = notes.filter(n => !hiddenIds.has('n:' + n.id));
+  let list = live().filter(n => !hiddenIds.has('n:' + n.id));
   if (filter !== 'all') list = list.filter(n => (n.type === 'list' ? 'list' : 'note') === filter);
   if (q) list = list.filter(n => ((n.title || '') + '\n' + (n.text || '')).toLowerCase().includes(q));
   const pinned = list.filter(n => n.pinned), rest = list.filter(n => !n.pinned);
@@ -1166,6 +1310,9 @@ function openActions(id) {
     h('div', { class: 'sheet-label' }, 'Колір'), swatches,
     h('div', { class: 'sep' }),
     ...(isList ? [
+      sheetRow('layers', isGrouped(n) ? 'Не групувати за відділами' : 'Групувати за відділами', () => {
+        track(updateDoc(noteRef(id), { grouped: !isGrouped(n) }));
+      }),
       sheetRow('rotate', 'Зняти всі галочки', () => uncheckAll(id)),
       sheetRow('checks', 'Прибрати виконані пункти', () => clearDone(id))
     ] : []),
@@ -1190,23 +1337,51 @@ function updateEditor(n) {
   els.pinChip.hidden = !n.pinned;
   els.box.dataset.color = n.color || '';
   els.meta.replaceChildren(...(n.updatedBy ? [avatar(n.updatedBy, 'xs'), `Змінено: ${prof(n.updatedBy).name}, ${ago(n.updatedAt)}${ago(n.updatedAt) === 'щойно' ? '' : ' тому'}`] : []));
-  if (els.progress) renderProgress();
+  if (els.activeWrap && !dragging) renderItems();
   if (n.updatedBy !== me()) markSeen(n.id);
 }
 function deleteNote(id) {
   flushPatch();
-  const n = notes.find(x => x.id === id);
-  const pid = pairId;
-  softDelete('n:' + id, `Видалено «${short(n?.title || 'Без назви')}»`, async () => {
-    try {
-      const snap = await getDocs(collection(db, 'pairs', pid, 'notes', id, 'items'));
-      const b = writeBatch(db);
-      snap.docs.forEach(d => b.delete(d.ref));
-      b.delete(doc(db, 'pairs', pid, 'notes', id));
-      track(b.commit());
-    } catch (e) { toast('Помилка: ' + e.code); }
-  });
+  const n = notes.find(x => x.id === id); if (!n) return;
+  track(updateDoc(noteRef(id), { deletedAt: Date.now(), deletedBy: me() }));
+  toast(`«${short(n.title || 'Без назви')}» у кошику`, { label: 'Скасувати', fn: () => track(updateDoc(noteRef(id), { deletedAt: null, deletedBy: null })) }, 5000);
   if (editor?.id === id) location.hash = '#/';
+}
+async function destroyNote(id, pid = pairId) {
+  const snap = await getDocs(collection(db, 'pairs', pid, 'notes', id, 'items'));
+  const b = writeBatch(db);
+  snap.docs.forEach(d => b.delete(d.ref));
+  b.delete(doc(db, 'pairs', pid, 'notes', id));
+  return track(b.commit());
+}
+const TRASH_DAYS = 30;
+function purgeTrash() {
+  if (purged) return; purged = true;
+  const limit = Date.now() - TRASH_DAYS * 86400000;
+  notes.filter(n => n.deletedAt && n.deletedAt < limit).forEach(n => destroyNote(n.id).catch(() => {}));
+}
+function renderTrash() {
+  editor = null; homeEls = null;
+  setChrome('sub', { title: 'Кошик', backTo: '#/me' });
+  const del = notes.filter(n => n.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
+  const daysLeft = (n) => Math.max(0, Math.ceil((n.deletedAt + TRASH_DAYS * 86400000 - Date.now()) / 86400000));
+  const rows = del.map(n => h('div', { class: 'trash-row', 'data-color': n.color || '' },
+    h('div', { class: 'tile' }, icon(n.type === 'list' ? 'list' : 'note', 'sm')),
+    h('div', { class: 'c-main' }, h('div', { class: 'c-title' + (n.title ? '' : ' untitled') }, n.title || 'Без назви'),
+      h('div', { class: 'c-sub' }, `Зникне через ${daysLeft(n)} дн.`)),
+    h('button', { class: 'restore', onclick: () => { track(updateDoc(noteRef(n.id), { deletedAt: null, deletedBy: null })); toast('Відновлено'); } }, 'Відновити'),
+    h('button', { class: 'icon-btn', 'aria-label': 'Видалити назавжди', onclick: async () => {
+      if (!confirm(`Видалити «${n.title || 'Без назви'}» назавжди?`)) return;
+      try { await destroyNote(n.id); } catch (e) { toast('Помилка: ' + e.code); }
+    } }, icon('trash', 'sm'))));
+  view.replaceChildren(
+    h('p', { class: 'lead-muted' }, `Видалені нотатки лежать тут ${TRASH_DAYS} днів, потім зникають назавжди.`),
+    ...(rows.length ? rows : [h('div', { class: 'empty' }, h('div', { class: 'tiles' }, h('div', { class: 'tile', 'data-color': '' }, icon('bin', 'lg'))), h('h3', {}, 'Кошик порожній'))]),
+    rows.length ? h('button', { class: 'secondary', style: 'margin-top:18px;color:var(--danger)', onclick: async () => {
+      if (!confirm(`Видалити назавжди всі нотатки з кошика (${rows.length})?`)) return;
+      for (const n of del) { try { await destroyNote(n.id); } catch {} }
+      toast('Кошик очищено');
+    } }, 'Очистити кошик') : null);
 }
 function duplicateNote(id) {
   flushPatch();
@@ -1217,7 +1392,7 @@ function duplicateNote(id) {
   const b = writeBatch(db);
   b.set(ref, { type: src.type, title: (src.title || 'Без назви') + ' (копія)', text: src.text || '', pinned: false, color: src.color || '',
     createdAt: now, createdBy: me(), updatedAt: now, updatedBy: me(), itemsTotal: list.length, itemsDone: 0 });
-  list.forEach((it, i) => b.set(doc(itemsCol(ref.id)), { text: it.text, done: false, order: now + i, by: me(), doneBy: null, who: it.who || null }));
+  list.forEach((it, i) => b.set(doc(itemsCol(ref.id)), { text: it.text, done: false, order: now + i, by: me(), doneBy: null, who: it.who || null, cat: it.cat || null }));
   track(b.commit());
   markSeen(ref.id);
   location.hash = '#/n/' + ref.id;
@@ -1244,16 +1419,38 @@ function mountNote(n) {
 
 /* ================= Список ================= */
 function mountList(n) {
-  const addInput = h('input', { placeholder: 'Додати пункт…', enterkeyhint: 'send', autocomplete: 'off' });
+  const addInput = h('input', { placeholder: 'Додати пункт…', enterkeyhint: 'send', autocomplete: 'off', autocorrect: 'on' });
   const send = h('button', { class: 'send', 'aria-label': 'Додати', disabled: true }, icon('send', 'sm'));
+  const suggest = h('div', { class: 'suggest', hidden: true });
   const submit = () => {
     const lines = parseLines(addInput.value);
     if (lines.length) addItems(n.id, lines);
-    addInput.value = ''; send.disabled = true; addInput.focus();
+    addInput.value = ''; send.disabled = true; addInput.focus(); renderSuggest();
   };
-  addInput.addEventListener('input', () => { send.disabled = !addInput.value.trim(); });
+  let focused = false;
+  const renderSuggest = () => {
+    const q = addInput.value.trim().toLowerCase();
+    const inList = new Set(items.filter(i => !i.done && !hiddenIds.has('i:' + i.id)).map(i => hkey(i.text)));
+    let cands = Object.entries(itemHist).filter(([k, v]) => v?.t && !inList.has(k)).map(([k, v]) => ({ k, ...v }));
+    if (q) {
+      cands = cands.map(c => { const t = c.t.toLowerCase(); return { ...c, sc: t.startsWith(q) ? 2 : t.split(/\s+/).some(w => w.startsWith(q)) ? 1.5 : t.includes(q) ? 1 : 0 }; })
+        .filter(c => c.sc > 0 && c.t.toLowerCase() !== q);
+    }
+    cands.sort((a, b) => (b.sc || 0) - (a.sc || 0) || (b.n || 0) - (a.n || 0) || (b.l || 0) - (a.l || 0));
+    cands = cands.slice(0, 10);
+    suggest.hidden = !(focused || q) || !cands.length;
+    suggest.replaceChildren(...cands.map(c => {
+      const b = h('button', { class: 'chip-btn', type: 'button' }, icon(q ? 'plus' : 'history', 'xs'), c.t);
+      b.addEventListener('pointerdown', e => e.preventDefault()); // клавіатура лишається відкритою
+      b.onclick = () => { addItems(n.id, [c.t]); addInput.value = ''; send.disabled = true; renderSuggest(); };
+      return b;
+    }));
+  };
+  addInput.addEventListener('input', () => { send.disabled = !addInput.value.trim(); renderSuggest(); });
+  addInput.addEventListener('focus', () => { focused = true; renderSuggest(); });
+  addInput.addEventListener('blur', () => { focused = false; setTimeout(renderSuggest, 150); });
   addInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-  send.addEventListener('mousedown', e => e.preventDefault()); // не ховати клавіатуру
+  send.addEventListener('pointerdown', e => e.preventDefault());
   send.onclick = submit;
   addInput.addEventListener('paste', e => {
     const t = e.clipboardData?.getData('text') || '';
@@ -1262,13 +1459,13 @@ function mountList(n) {
     const lines = parseLines(t);
     if (lines.length) { addItems(n.id, lines); toast(`Додано пунктів: ${lines.length}`); }
   });
-  setChrome('editor', { actions: () => openActions(n.id), bottom: [h('div', { class: 'composer' }, addInput, send)] });
+  setChrome('editor', { actions: () => openActions(n.id), bottom: [h('div', { class: 'composer-col' }, suggest, h('div', { class: 'composer' }, addInput, send))] });
 
   const title = h('input', { class: 'title-input', placeholder: 'Назва списку', value: n.title || '' });
   title.addEventListener('input', () => queuePatch(n.id, { title: title.value }));
   title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addInput.focus(); } });
   const progress = h('div', { class: 'progress' });
-  const activeUl = h('ul', { class: 'items' });
+  const activeWrap = h('div');
   const emptyNote = h('div', { class: 'list-empty' }, 'Додай перший пункт у полі внизу. Можна вставити одразу цілий список.');
   const doneUl = h('ul', { class: 'items' });
   let doneOpen = localStorage.getItem('doneOpen') !== '0';
@@ -1276,20 +1473,39 @@ function mountList(n) {
   const doneHead = h('button', { class: 'done-head' + (doneOpen ? ' open' : '') });
   doneHead.onclick = () => { doneOpen = !doneOpen; localStorage.setItem('doneOpen', doneOpen ? '1' : '0'); doneUl.hidden = !doneOpen; doneHead.classList.toggle('open', doneOpen); };
   const listHint = isTouch
-    ? hint('list-swipe2', 'Свайп по пункту вправо — виконано, вліво — видалити. Кнопка з людиною — хто це бере.')
-    : hint('list-who2', 'Кнопка з людиною біля пункту — призначити, хто це бере.');
+    ? hint('list-v3', 'Тап по пункту — змінити текст, відділ, хто бере. Тягни за ⋮⋮ — змінити порядок. Свайп вправо — виконано, вліво — видалити.')
+    : hint('list-v3d', 'Клік по пункту — змінити текст, відділ, хто бере. Тягни за ⋮⋮ — змінити порядок.');
   const meta = h('div', { class: 'meta' });
   const box = h('div', { class: 'editor', 'data-color': n.color || '' });
-  Object.assign(editor.els, { title, meta, box, progress, activeUl, doneUl, doneHead, emptyNote });
-  box.append(typeRow(n), title, progress, listHint, emptyNote, activeUl, doneHead, doneUl);
+  Object.assign(editor.els, { title, meta, box, progress, activeWrap, doneUl, doneHead, emptyNote, suggest, renderSuggest, groups: new Map() });
+  box.append(typeRow(n), title, progress, listHint, emptyNote, activeWrap, doneHead, doneUl);
   view.replaceChildren(box, meta);
 
+  let seeded = false;
   unsubItems = onSnapshot(query(itemsCol(n.id), orderBy('order')), { includeMetadataChanges: true }, (snap) => {
     items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderItems();
+    if (!dragging) renderItems();
+    renderSuggest();
     healCounters(n.id, snap);
+    // наповнюємо історію пунктами, які вже є в цьому списку
+    if (!seeded && !snap.metadata.fromCache && pairId) {
+      seeded = true;
+      const missing = items.filter(i => !itemHist[hkey(i.text)]);
+      if (missing.length) {
+        const w = {}; const now = Date.now();
+        missing.forEach(i => { w[hkey(i.text)] = { t: baseName(i.text), n: 1, l: now - 1 }; });
+        track(setDoc(historyRef(), { w }, { merge: true }));
+      }
+    }
   }, err => toast('Помилка: ' + err.code));
   if (!n.title) title.focus();
+}
+function isGrouped(n) {
+  if (n.grouped === true) return true;
+  if (n.grouped === false) return false;
+  const act = items.filter(i => !i.done);
+  if (act.length < 3) return false;
+  return act.filter(i => catOf(i) !== 'other').length / act.length >= 0.6;
 }
 function renderProgress() {
   const { progress } = editor.els;
@@ -1301,11 +1517,29 @@ function renderProgress() {
     h('span', {}, done === total ? 'Усе виконано' : `${done} з ${total}`));
 }
 function renderItems() {
-  if (!editor?.els?.activeUl) return;
-  const { activeUl, doneUl, doneHead, emptyNote } = editor.els;
+  if (!editor?.els?.activeWrap) return;
+  const { activeWrap, doneUl, doneHead, emptyNote, groups } = editor.els;
+  const n = notes.find(x => x.id === editor.id);
   const vis = items.filter(i => !hiddenIds.has('i:' + i.id));
   const active = vis.filter(i => !i.done), done = vis.filter(i => i.done);
-  syncList(activeUl, active);
+  const grouped = n ? isGrouped(n) : false;
+  const want = grouped
+    ? CATS.map(([k]) => [k, active.filter(i => catOf(i) === k)]).filter(([, a]) => a.length)
+    : [['_all', active]];
+  const keep = new Set(want.map(([k]) => k));
+  for (const [k, g] of groups) if (!keep.has(k)) { g.box.remove(); groups.delete(k); }
+  want.forEach(([k, arr], idx) => {
+    let g = groups.get(k);
+    if (!g) {
+      const head = k === '_all' ? null : h('div', { class: 'cat-head' }, h('span', { class: 'cat-dot', style: `background:${CAT[k].color}` }), CAT[k].name, h('span', { class: 'n' }));
+      const ul = h('ul', { class: 'items' });
+      g = { box: h('div', { class: 'group-box' }, head, ul), head, ul };
+      groups.set(k, g);
+    }
+    if (g.head) g.head.querySelector('.n').textContent = '· ' + arr.length;
+    if (activeWrap.children[idx] !== g.box) activeWrap.insertBefore(g.box, activeWrap.children[idx] || null);
+    syncList(g.ul, arr);
+  });
   syncList(doneUl, done);
   emptyNote.hidden = vis.length > 0;
   doneHead.hidden = done.length === 0;
@@ -1321,25 +1555,20 @@ function syncList(ul, arr) {
     if (ul.children[idx] !== li) ul.insertBefore(li, ul.children[idx] || null);
     existing.delete(it.id);
   });
-  existing.forEach((li, id) => { li.remove(); if (!items.find(i => i.id === id && !hiddenIds.has('i:' + id))) itemEls.delete(id); });
+  existing.forEach((li, id) => { if (li.parentElement === ul) li.remove(); if (!items.find(i => i.id === id && !hiddenIds.has('i:' + id))) itemEls.delete(id); });
 }
 function makeItem(it) {
   const id = it.id;
   const check = h('button', { class: 'check', role: 'checkbox', 'aria-label': 'Виконано', onclick: () => toggleItem(id) }, icon('check'));
-  const tx = h('input', { class: 'item-text', enterkeyhint: 'done' });
-  tx.value = it.text;
-  tx.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tx.blur(); } });
-  tx.addEventListener('change', () => {
-    const v = tx.value.trim();
-    if (!v) return deleteItem(id);
-    track(updateDoc(doc(itemsCol(editor.id), id), { text: v }));
-  });
+  const tx = h('div', { class: 'item-text', role: 'button', tabindex: '0', onclick: () => openItemSheet(id) });
   const who = h('button', { class: 'who', type: 'button', onclick: () => cycleWho(id) });
-  const del = h('button', { class: 'icon-btn del', 'aria-label': 'Видалити пункт', onclick: () => deleteItem(id) }, icon('trash', 'sm'));
-  const inner = h('div', { class: 'item-inner' }, check, tx, who, del);
+  const grip = h('div', { class: 'drag', 'aria-label': 'Перетягнути' }, icon('grip'));
+  const inner = h('div', { class: 'item-inner' }, check, tx, who, grip);
   const li = h('li', { class: 'item' }, inner);
   li.dataset.id = id;
   li._els = { check, tx, who };
+  grip.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); // ручка не запускає свайп
+  grip.addEventListener('pointerdown', e => startDrag(e, li, grip));
   swipeable(li, inner, {
     right: { icon: 'check', label: () => (items.find(i => i.id === id)?.done ? 'Повернути' : 'Виконано'), fn: () => toggleItem(id) },
     left: { label: 'Видалити', fly: true, fn: () => deleteItem(id) }
@@ -1350,7 +1579,7 @@ function updateItemEl(li, it) {
   const { check, tx, who } = li._els;
   li.classList.toggle('done', !!it.done);
   check.setAttribute('aria-checked', it.done ? 'true' : 'false');
-  if (document.activeElement !== tx && tx.value !== it.text) tx.value = it.text;
+  if (tx.textContent !== it.text) tx.textContent = it.text;
   who.classList.remove('set');
   if (it.done) {
     who.disabled = true;
@@ -1367,6 +1596,95 @@ function updateItemEl(li, it) {
   }
   who.setAttribute('aria-label', who.title || 'Хто бере');
 }
+
+/* ---------- шторка пункту: текст, відділ, хто бере ---------- */
+function openItemSheet(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  const listId = editor.id;
+  const field = h('input', { class: 'field', value: it.text, enterkeyhint: 'done' });
+  const saveText = () => {
+    const v = field.value.trim();
+    const cur = items.find(i => i.id === id);
+    if (!cur || !v || v === cur.text) return;
+    track(updateDoc(doc(itemsCol(listId), id), { text: v }));
+  };
+  field.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); field.blur(); if (closeSheet) closeSheet(); } });
+  const cur = catOf(it);
+  const cats = h('div', { class: 'opts' }, CATS.map(([k, name, color]) =>
+    h('button', { class: 'opt' + (k === cur ? ' sel' : ''), onclick: () => {
+      track(updateDoc(doc(itemsCol(listId), id), { cat: k }));
+      rememberCat(it.text, k);
+      const n = notes.find(x => x.id === listId);
+      if (n && n.grouped === undefined && k !== 'other') track(updateDoc(noteRef(listId), { grouped: true }));
+      if (closeSheet) closeSheet();
+      toast(`Відділ: ${name}. Запам'ятав на наступний раз`, null, 1800);
+    } }, h('span', { class: 'cat-dot', style: `background:${color}` }), name)));
+  const people = [[null, 'Ніхто'], [me(), prof(me()).name], ...(partnerId() ? [[partnerId(), prof(partnerId()).name]] : [])];
+  const whoRow = h('div', { class: 'opts' }, people.map(([uid, name]) =>
+    h('button', { class: 'opt' + ((it.who || null) === uid ? ' sel' : ''), onclick: () => {
+      track(updateDoc(doc(itemsCol(listId), id), { who: uid }));
+      if (closeSheet) closeSheet();
+    } }, uid ? avatar(uid, 'xs') : null, name)));
+  openSheet(null, [
+    h('div', { class: 'sheet-label' }, 'Пункт'), h('div', { class: 'pad' }, field),
+    ...(it.done ? [] : [h('div', { class: 'sheet-label' }, 'Хто бере'), whoRow]),
+    h('div', { class: 'sheet-label' }, 'Відділ'), cats,
+    h('div', { class: 'sep' }),
+    sheetRow('trash', 'Видалити пункт', () => deleteItem(id), 'danger')
+  ], saveText);
+}
+
+/* ---------- перетягування ---------- */
+let dragging = false;
+function startDrag(e, li, grip) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  const ul = li.parentElement;
+  const id = li.dataset.id;
+  const startY = e.clientY;
+  const originTop = li.offsetTop;
+  let lastY = startY, raf = 0, scrollTimer = 0;
+  dragging = true;
+  li.classList.add('dragging'); document.body.classList.add('is-dragging');
+  try { grip.setPointerCapture(e.pointerId); } catch {}
+  if (navigator.vibrate) navigator.vibrate(10);
+  const place = () => {
+    raf = 0;
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    if (next && lastY > next.getBoundingClientRect().top + next.offsetHeight / 2) ul.insertBefore(next, li);
+    else if (prev && lastY < prev.getBoundingClientRect().top + prev.offsetHeight / 2) ul.insertBefore(li, prev);
+    li.style.transform = `translate3d(0,${lastY - startY - (li.offsetTop - originTop) + (window.scrollY - scroll0)}px,0)`;
+  };
+  const scroll0 = window.scrollY;
+  const autoScroll = () => {
+    const edgeTop = 120, edgeBottom = innerHeight - (bottombar.offsetHeight + 60);
+    const v = lastY < edgeTop ? -8 : lastY > edgeBottom ? 8 : 0;
+    if (v) { window.scrollBy(0, v); if (!raf) raf = requestAnimationFrame(place); }
+    scrollTimer = requestAnimationFrame(autoScroll);
+  };
+  scrollTimer = requestAnimationFrame(autoScroll);
+  const move = (ev) => { lastY = ev.clientY; if (!raf) raf = requestAnimationFrame(place); };
+  const up = () => {
+    grip.removeEventListener('pointermove', move);
+    grip.removeEventListener('pointerup', up);
+    grip.removeEventListener('pointercancel', up);
+    cancelAnimationFrame(scrollTimer); if (raf) cancelAnimationFrame(raf);
+    li.classList.remove('dragging'); document.body.classList.remove('is-dragging');
+    li.style.transform = '';
+    dragging = false;
+    const prevId = li.previousElementSibling?.dataset.id, nextId = li.nextElementSibling?.dataset.id;
+    const prevIt = items.find(i => i.id === prevId), nextIt = items.find(i => i.id === nextId), it = items.find(i => i.id === id);
+    let order = it?.order;
+    if (prevIt && nextIt) order = (prevIt.order + nextIt.order) / 2;
+    else if (prevIt) order = prevIt.order + 1;
+    else if (nextIt) order = nextIt.order - 1;
+    if (it && order !== it.order) { it.order = order; items.sort((a, b) => a.order - b.order); track(updateDoc(doc(itemsCol(editor.id), id), { order })); }
+    renderItems();
+  };
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up);
+  grip.addEventListener('pointercancel', up);
+}
 function cycleWho(id) {
   const it = items.find(i => i.id === id); if (!it || it.done) return;
   const order = [null, me(), partnerId()].filter((v, i) => i === 0 || v);
@@ -1377,9 +1695,10 @@ function cycleWho(id) {
 function addItems(listId, texts) {
   const b = writeBatch(db);
   const t = Date.now();
-  texts.forEach((text, i) => b.set(doc(itemsCol(listId)), { text, done: false, order: t + i, by: me(), doneBy: null, who: null }));
+  texts.forEach((text, i) => b.set(doc(itemsCol(listId)), { text, done: false, order: t + i, by: me(), doneBy: null, who: null, cat: itemHist[hkey(text)]?.c || null }));
   b.update(noteRef(listId), { itemsTotal: increment(texts.length), ...touch() });
   track(b.commit());
+  rememberItems(texts);
 }
 function toggleItem(id) {
   const it = items.find(i => i.id === id); if (!it) return;
