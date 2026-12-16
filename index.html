@@ -89,7 +89,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
   transition:transform .15s}
 .card::before{content:"";position:absolute;top:-7px;left:50%;width:54px;height:16px;transform:translateX(-50%) rotate(-2deg);
   background:var(--tape);border:1px solid rgba(0,0,0,.04);border-radius:2px;backdrop-filter:blur(2px)}
-.grid .card:nth-child(3n+1){transform:rotate(-.7deg)} .grid .card:nth-child(3n+2){transform:rotate(.5deg)}
+.grid .card-wrap:nth-child(3n+1){transform:rotate(-.7deg)} .grid .card-wrap:nth-child(3n+2){transform:rotate(.5deg)}
 .card:active{transform:scale(.98) !important}
 .card h3{margin:0;font:700 17px/1.25 var(--serif);word-break:break-word}
 .card h3.untitled{color:var(--muted);font-style:italic;font-weight:600}
@@ -127,7 +127,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
 .colors{display:flex;gap:12px;padding:8px;flex-wrap:wrap}
 .dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:var(--paper)}
 .dot.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.editor{background:var(--paper);border-radius:8px 8px 20px 8px;padding:16px 16px 18px;box-shadow:var(--shadow);position:relative}
+.editor{--surface:var(--paper);background:var(--surface);border-radius:8px 8px 20px 8px;padding:16px 16px 18px;box-shadow:var(--shadow);position:relative}
 .title-input{font:700 25px/1.25 var(--serif);padding:2px 0 8px;letter-spacing:-.01em}
 .note-text{resize:none;min-height:55vh;line-height:1.65;overflow:hidden;
   background:repeating-linear-gradient(transparent 0 calc(1.65em - 1px), var(--line) calc(1.65em - 1px) 1.65em);
@@ -187,7 +187,7 @@ label.lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin
 .banner{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:14px;
   display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;box-shadow:var(--shadow)}
 .banner span{flex:1}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);
+.toast{position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(96px + env(safe-area-inset-bottom));
   background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:50;opacity:0;
   transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.95}
@@ -196,10 +196,44 @@ label.lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin
 .or{display:flex;align-items:center;gap:12px;color:var(--muted);font:italic 600 15px var(--serif);margin:18px 0 2px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .panel h2 + .field{margin-top:0}
-.editor[data-color=yellow]{background:var(--n-yellow)} .editor[data-color=green]{background:var(--n-green)}
-.editor[data-color=blue]{background:var(--n-blue)} .editor[data-color=pink]{background:var(--n-pink)}
-.editor[data-color=purple]{background:var(--n-purple)}
+.editor[data-color=yellow]{--surface:var(--n-yellow)} .editor[data-color=green]{--surface:var(--n-green)}
+.editor[data-color=blue]{--surface:var(--n-blue)} .editor[data-color=pink]{--surface:var(--n-pink)}
+.editor[data-color=purple]{--surface:var(--n-purple)}
 .editor[data-color] .add{background:rgba(255,255,255,.35)}
+
+/* ---------- swipes ---------- */
+.swipe{position:relative;overflow:hidden}
+.swipe-under{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;
+  font-weight:800;font-size:14px;color:#fff;border-radius:inherit;opacity:0;transition:opacity .1s}
+.swipe-under[data-dir]{opacity:1}
+.swipe-under[data-dir=r]{background:var(--accent);color:var(--accent-ink)} .swipe-under[data-dir=l]{background:var(--danger)}
+.swipe-under[data-dir=r] .sw-l, .swipe-under[data-dir=l] .sw-r{visibility:hidden}
+.swipe-under .sw-l{margin-left:auto}
+.swipe.arm-r .sw-r, .swipe.arm-l .sw-l{transform:scale(1.15)}
+.swipe-under span{transition:transform .15s}
+.item-inner{display:flex;align-items:center;gap:8px;background:var(--surface);position:relative;touch-action:pan-y;will-change:transform}
+.item{padding:0;border-radius:10px}
+.who{min-width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.who-empty{font-size:14px;opacity:.28;filter:grayscale(1)}
+.who:disabled{cursor:default}
+@media (hover:none){ .item .del{display:none} }
+.card-wrap{position:relative;border-radius:6px 6px 16px 6px;overflow:visible}
+.card-wrap.swipe{overflow:hidden}
+.card-wrap .card{position:relative;z-index:1;width:100%;height:100%;touch-action:pan-y;will-change:transform}
+.card-wrap .swipe-under{z-index:0}
+.card.is-new{box-shadow:0 0 0 2px var(--accent), var(--shadow)}
+.new-badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 8px;font-weight:800;font-size:11px}
+.hint{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);background:var(--bg);border:1px dashed var(--line);
+  border-radius:12px;padding:8px 10px;margin:8px 0 2px}
+.hint span{flex:1} .hint button{color:var(--muted);font-size:16px;line-height:1}
+.toast{display:flex;align-items:center;gap:14px}
+.toast button{color:var(--accent);font-weight:800;pointer-events:auto;padding:2px 0}
+:root:not([data-theme=dark]) .toast button{color:#9fe0d0}
+.toast.has-action{pointer-events:auto}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti span{position:absolute;top:-40px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+#view{will-change:transform}
 </style>
 </head>
 <body>
@@ -269,10 +303,117 @@ function ago(ms) {
 }
 function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
 let toastTimer;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+function toast(msg, action, ms = 2400) {
+  const t = $('#toast');
+  t.replaceChildren(h('span', {}, msg));
+  t.classList.toggle('has-action', !!action);
+  if (action) t.append(h('button', { onclick: () => { t.classList.remove('show'); action.fn(); } }, action.label));
+  t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
+const short = (t, n = 22) => (t || '').length > n ? t.slice(0, n) + '…' : (t || '');
+
+/* ---------- видалення з можливістю "Скасувати" ---------- */
+const hiddenIds = new Set();
+const pendingDeletes = new Map();
+function rerenderAll() { if (homeEls) fillHome(); if (editor?.els?.activeUl) renderItems(); }
+function softDelete(key, label, run, onUndo) {
+  hiddenIds.add(key); rerenderAll();
+  const finish = () => {
+    if (!pendingDeletes.has(key)) return;
+    pendingDeletes.delete(key); clearTimeout(timer);
+    run(); hiddenIds.delete(key);
+  };
+  const timer = setTimeout(finish, 5000);
+  pendingDeletes.set(key, finish);
+  toast(label, { label: 'Скасувати', fn: () => {
+    clearTimeout(timer); pendingDeletes.delete(key); hiddenIds.delete(key); if (onUndo) onUndo(); rerenderAll();
+  } }, 5000);
+}
+function flushDeletes() { [...pendingDeletes.values()].forEach(f => f()); }
+
+/* ---------- свайпи ---------- */
+// row — контейнер (обрізає), inner — те, що їде за пальцем.
+// opts.right / opts.left: { label, fn, fly } — fly: рядок "вилітає" (для видалення)
+function swipeable(row, inner, opts) {
+  row.classList.add('swipe');
+  const under = h('div', { class: 'swipe-under' },
+    h('span', { class: 'sw-r' }, opts.right?.label || ''), h('span', { class: 'sw-l' }, opts.left?.label || ''));
+  row.prepend(under);
+  row._under = under;
+  let x0 = null, y0 = 0, dx = 0, mode = null, w = 0;
+  inner.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = null; w = row.offsetWidth;
+  }, { passive: true });
+  inner.addEventListener('touchmove', (e) => {
+    if (x0 == null) return;
+    const ddx = e.touches[0].clientX - x0, ddy = e.touches[0].clientY - y0;
+    if (!mode) {
+      if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return;
+      mode = Math.abs(ddx) > Math.abs(ddy) * 1.3 ? 'h' : 'v';
+      if (mode === 'h') inner.style.transition = 'none';
+    }
+    if (mode !== 'h') return;
+    e.preventDefault();
+    const allowed = (ddx > 0 && opts.right) || (ddx < 0 && opts.left);
+    dx = allowed ? ddx : ddx * 0.12;
+    inner.style.transform = `translateX(${dx}px)`;
+    if (Math.abs(dx) > 4 && allowed) under.dataset.dir = dx > 0 ? 'r' : 'l'; else delete under.dataset.dir;
+    const armed = dx > w * 0.3 || dx < -w * 0.3;
+    if (armed && !row._armed && navigator.vibrate) navigator.vibrate(8);
+    row._armed = armed;
+    row.classList.toggle('arm-r', dx > w * 0.3); row.classList.toggle('arm-l', dx < -w * 0.3);
+  }, { passive: false });
+  const end = () => {
+    if (mode === 'h') {
+      const act = dx > w * 0.3 ? opts.right : dx < -w * 0.3 ? opts.left : null;
+      if (act && navigator.vibrate) navigator.vibrate(12);
+      inner.style.transition = 'transform .2s ease';
+      row._swiped = true; setTimeout(() => { row._swiped = false; }, 80);
+      if (act?.fly) {
+        inner.style.transform = `translateX(${dx > 0 ? w : -w}px)`;
+        setTimeout(() => { act.fn(); inner.style.transition = 'none'; inner.style.transform = ''; delete under.dataset.dir; }, 170);
+      } else {
+        inner.style.transform = '';
+        setTimeout(() => { delete under.dataset.dir; }, 200);
+        if (act) act.fn();
+      }
+    }
+    x0 = null; mode = null; row.classList.remove('arm-r', 'arm-l');
+  };
+  inner.addEventListener('touchend', end);
+  inner.addEventListener('touchcancel', end);
+  inner.addEventListener('click', (e) => { if (row._swiped) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
+/* ---------- підказки, які можна закрити ---------- */
+function hint(key, text) {
+  if (localStorage.getItem('hint:' + key)) return null;
+  const el = h('div', { class: 'hint' }, h('span', {}, text),
+    h('button', { 'aria-label': 'Закрити підказку', onclick: () => { localStorage.setItem('hint:' + key, '1'); el.remove(); } }, '✕'));
+  return el;
+}
+
+/* ---------- конфеті ---------- */
+function confetti() {
+  const box = h('div', { class: 'confetti' });
+  const em = ['🎉', '✨', '🌟', '💚', '🥳', '🎊'];
+  for (let i = 0; i < 28; i++) box.append(h('span', { style:
+    `left:${Math.random() * 100}%;animation-delay:${Math.random() * .3}s;animation-duration:${1.1 + Math.random() * .9}s;font-size:${16 + Math.random() * 16}px` }, em[i % em.length]));
+  document.body.append(box);
+  setTimeout(() => box.remove(), 2400);
+}
+
+/* ---------- "нове від партнера" ---------- */
+let seen = null;
+const seenKey = () => 'seen:' + me();
+function loadSeen() { try { seen = JSON.parse(localStorage.getItem(seenKey()) || 'null'); } catch { seen = null; } }
+function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify(seen)); } catch {} }
+function markSeen(id) { if (!seen) seen = {}; seen[id] = Date.now(); saveSeen(); }
+const isNew = (n) => !!seen && n.updatedBy && n.updatedBy !== me() && (n.updatedAt || 0) > (seen[n.id] || 0);
+const partnerId = () => (pairData?.members || []).find(u => u !== me()) || null;
+
 function parseLines(text) {
   return text.split(/\r?\n/)
     .map(l => l.replace(/^\s*(?:[-*•·–—]|\[\s?[xX✓]?\s?\]|☐|✅|☑️?|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim())
@@ -412,7 +553,7 @@ function enterPair(pid) {
 
 function startApp() {
   $('#topbar').hidden = false; $('#sync').hidden = false; $('#me').hidden = false;
-  renderSync(); renderMe();
+  renderSync(); renderMe(); loadSeen();
   track(waitForPendingWrites(db));
   const onErr = (err) => {
     console.error(err);
@@ -423,7 +564,12 @@ function startApp() {
   };
   unsubNotes = onSnapshot(query(notesCol(), orderBy('updatedAt', 'desc')),
     { includeMetadataChanges: true },
-    (snap) => { notes = snap.docs.map(d => ({ id: d.id, ...d.data() })); notesLoaded = true; onNotesChanged(snap.metadata.fromCache); },
+    (snap) => {
+      notes = snap.docs.map(d => ({ id: d.id, ...d.data() })); notesLoaded = true;
+      // перший запуск на цьому пристрої: усе, що вже є, вважаємо переглянутим
+      if (!seen && !snap.metadata.fromCache) { seen = {}; notes.forEach(n => { seen[n.id] = Date.now(); }); saveSeen(); }
+      onNotesChanged(snap.metadata.fromCache);
+    },
     onErr);
   unsubProfiles = onSnapshot(profilesCol(), { includeMetadataChanges: true }, (snap) => {
     profiles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
@@ -665,6 +811,9 @@ function renderProfile() {
               h('button', { class: 'primary', onclick: sharePairCode }, '📤 Надіслати код'));
       })()),
     h('div', { class: 'panel' }, h('h2', {}, 'Вигляд'), seg),
+    h('div', { class: 'panel' }, h('h2', {}, 'Резервна копія'),
+      h('p', { class: 'sub', style: 'margin:0 0 4px' }, 'Нотатки зберігаються в хмарі Firebase, а не у файлах сайту, тож оновлення їх не стирають. Але копія про всяк випадок не завадить.'),
+      h('button', { class: 'ghost', onclick: exportAll }, '💾 Завантажити всі нотатки')),
     h('div', { class: 'panel' }, h('h2', {}, 'Акаунт'),
       h('button', { class: 'ghost', onclick: async () => {
         try { await sendPasswordResetEmail(auth, myEmail()); toast('Лист для зміни пароля надіслано на пошту'); }
@@ -683,6 +832,25 @@ function refreshProfileIfOpen() {
   renderProfile();
 }
 
+async function exportAll() {
+  try {
+    toast('Готую копію…');
+    const out = [];
+    for (const n of notes) {
+      const o = { ...n };
+      if (n.type === 'list') {
+        const s = await getDocs(query(itemsCol(n.id), orderBy('order')));
+        o.items = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+      out.push(o);
+    }
+    const blob = new Blob([JSON.stringify({ app: 'notatky-vdvoh', exportedAt: new Date().toISOString(), notes: out }, null, 2)], { type: 'application/json' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `notatky-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.append(a); a.click(); a.remove();
+    toast(`Збережено нотаток: ${out.length}`);
+  } catch (e) { toast('Помилка: ' + (e.code || e.message)); }
+}
+
 /* ---------- home ---------- */
 function renderHome() {
   editor = null;
@@ -691,6 +859,16 @@ function renderHome() {
   const body = h('div');
   const parts = [searchInput];
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (installEvt && !localStorage.getItem('hideInstall')) {
+    const b = h('div', { class: 'banner' },
+      h('span', {}, '📲 Встанови нотатник як застосунок: іконка на робочому столі, відкривається й без інтернету.'),
+      h('button', { class: 'new-badge', style: 'padding:6px 12px;font-size:13px', onclick: async () => {
+        installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; b.remove();
+        if (r.outcome === 'accepted') toast('Встановлено 🎉');
+      } }, 'Встановити'),
+      h('button', { class: 'icon-btn', style: 'min-width:28px;height:28px', onclick: () => { localStorage.setItem('hideInstall', '1'); b.remove(); } }, '✕'));
+    parts.push(b);
+  }
   if (isIOS && !navigator.standalone && !localStorage.getItem('hideInstall')) {
     const b = h('div', { class: 'banner' },
       h('span', {}, '📲 Додай на головний екран: «Поділитися» → «На початковий екран». Так нотатник відкриватиметься й офлайн.'),
@@ -706,12 +884,14 @@ function renderHome() {
 function fillHome() {
   if (!homeEls) return;
   const q = search.trim().toLowerCase();
-  const list = q ? notes.filter(n => ((n.title || '') + '\n' + (n.text || '')).toLowerCase().includes(q)) : notes;
+  const visible = notes.filter(n => !hiddenIds.has('n:' + n.id));
+  const list = q ? visible.filter(n => ((n.title || '') + '\n' + (n.text || '')).toLowerCase().includes(q)) : visible;
   const pinned = list.filter(n => n.pinned), rest = list.filter(n => !n.pinned);
   const out = [];
   if (!notesLoaded) out.push(h('div', { class: 'empty' }, 'Гортаю блокнот…'));
   else if (!list.length) out.push(h('div', { class: 'empty' },
     h('span', { class: 'big' }, q ? '🔎' : '🗒️'), q ? 'Нічого не знайдено' : 'Блокнот поки порожній. Тисни «+» внизу.'));
+  if (list.length && matchMedia('(hover:none)').matches) { const hn = hint('home-swipe', '👉 Свайп по картці вправо — закріпити, вліво — видалити.'); if (hn) out.push(hn); }
   if (pinned.length) out.push(h('div', { class: 'section-title' }, '📌 Закріплені'), h('div', { class: 'grid' }, pinned.map(card)));
   if (rest.length) {
     out.push(h('div', { class: 'section-title' }, pinned.length ? 'Інші' : 'Усі нотатки'));
@@ -721,6 +901,7 @@ function fillHome() {
 }
 function card(n) {
   const kids = [];
+  const fresh = isNew(n);
   if (n.type === 'list') kids.push(h('div', { class: 'kind' }, 'Список'));
   kids.push(h('h3', { class: n.title ? '' : 'untitled' }, n.title || 'Без назви'));
   if (n.type === 'list') {
@@ -728,9 +909,18 @@ function card(n) {
     kids.push(h('div', { class: 'preview' }, total ? (done === total ? `Усе готово ✨ (${total})` : `${done} з ${total}`) : 'Поки порожньо'));
     if (total) kids.push(h('div', { class: 'pbar' }, h('i', { style: `width:${Math.round(done / total * 100)}%` })));
   } else if (n.text) kids.push(h('div', { class: 'preview' }, n.text.slice(0, 300)));
-  kids.push(h('div', { class: 'foot' }, n.updatedBy ? avatar(n.updatedBy, 'sm') : null, ago(n.updatedAt)));
-  return h('button', { class: 'card', 'data-color': n.color || null,
+  kids.push(h('div', { class: 'foot' }, n.updatedBy ? avatar(n.updatedBy, 'sm') : null,
+    fresh ? h('span', { class: 'new-badge' }, 'нове') : ago(n.updatedAt)));
+  const btn = h('button', { class: 'card' + (fresh ? ' is-new' : ''), 'data-color': n.color || null,
     onclick: () => { location.hash = '#/n/' + encodeURIComponent(n.id); } }, kids);
+  const wrap = h('div', { class: 'card-wrap' }, btn);
+  swipeable(wrap, btn, {
+    right: { label: n.pinned ? '📌 Відкріпити' : '📌 Закріпити', fn: () => {
+      track(updateDoc(noteRef(n.id), { pinned: !n.pinned })); toast(n.pinned ? 'Відкріплено' : 'Закріплено 📌');
+    } },
+    left: { label: '🗑', fly: true, fn: () => deleteNote(n.id) }
+  });
+  return wrap;
 }
 function renderFab() {
   const zone = $('#fabZone'); zone.hidden = false;
@@ -759,6 +949,7 @@ function openEditor(id) {
     return;
   }
   editor = { id, type: n.type, els: {} };
+  markSeen(id);
   if (n.type === 'list') mountList(n); else mountNote(n);
   updateEditor(n);
 }
@@ -768,7 +959,8 @@ function leaveEditor() {
   if (unsubItems) { unsubItems(); unsubItems = null; }
   const n = notes.find(x => x.id === id);
   const isEmpty = !els.title.value.trim() && (type === 'list' ? items.length === 0 : !els.text.value.trim());
-  if (n && isEmpty) track(deleteDoc(noteRef(id)));
+  if (n && isEmpty && !hiddenIds.has('n:' + id)) track(deleteDoc(noteRef(id)));
+  if (n) markSeen(id);
   items = []; itemEls.clear(); editor = null;
 }
 function editorBar(n, extraMenu) {
@@ -807,20 +999,37 @@ function updateEditor(n) {
   const p = prof(n.updatedBy);
   els.meta.replaceChildren(...(n.updatedBy ? [avatar(n.updatedBy, 'sm'), `${p.name} · ${ago(n.updatedAt)}`] : []));
   if (els.progress) renderProgress();
+  if (n.updatedBy !== me()) markSeen(n.id); // бачу зміни партнера наживо
 }
-async function deleteNote(id) {
+function deleteNote(id) {
+  flushPatch();
   const n = notes.find(x => x.id === id);
-  if (!confirm(`Видалити «${n?.title || 'Без назви'}»? Це не можна скасувати.`)) return;
-  try {
-    const snap = await getDocs(itemsCol(id));
-    const b = writeBatch(db);
-    snap.docs.forEach(d => b.delete(d.ref));
-    b.delete(noteRef(id));
-    track(b.commit());
-  } catch (e) { toast('Помилка: ' + e.code); return; }
-  if (unsubItems) { unsubItems(); unsubItems = null; }
-  editor = null; patchBuf = {}; patchId = null; items = []; itemEls.clear();
-  location.hash = '#/';
+  const pid = pairId;
+  softDelete('n:' + id, `Видалено «${short(n?.title || 'Без назви')}»`, async () => {
+    try {
+      const snap = await getDocs(collection(db, 'pairs', pid, 'notes', id, 'items'));
+      const b = writeBatch(db);
+      snap.docs.forEach(d => b.delete(d.ref));
+      b.delete(doc(db, 'pairs', pid, 'notes', id));
+      track(b.commit());
+    } catch (e) { toast('Помилка: ' + e.code); }
+  });
+  if (editor?.id === id) location.hash = '#/';
+}
+function duplicateNote(id) {
+  flushPatch();
+  const src = notes.find(x => x.id === id); if (!src) return;
+  const ref = doc(notesCol());
+  const now = Date.now();
+  const list = src.type === 'list' ? items.filter(i => !hiddenIds.has('i:' + i.id)) : [];
+  const b = writeBatch(db);
+  b.set(ref, { type: src.type, title: (src.title || 'Без назви') + ' (копія)', text: src.text || '', pinned: false, color: src.color || '',
+    createdAt: now, createdBy: me(), updatedAt: now, updatedBy: me(), itemsTotal: list.length, itemsDone: 0 });
+  list.forEach((it, i) => b.set(doc(itemsCol(ref.id)), { text: it.text, done: false, order: now + i, by: me(), doneBy: null, who: it.who || null }));
+  track(b.commit());
+  markSeen(ref.id);
+  location.hash = '#/n/' + ref.id;
+  toast(src.type === 'list' ? 'Копію створено, галочки зняті' : 'Копію створено');
 }
 
 /* ---------- note editor ---------- */
@@ -835,6 +1044,7 @@ function mountNote(n) {
   const box = h('div', { class: 'editor' }, title, text);
   Object.assign(editor.els, { title, text, meta, box });
   view.replaceChildren(...editorBar(n, [
+    ['⧉ Зробити копію', () => duplicateNote(n.id)],
     ['📋 Копіювати текст', async () => {
       try { await navigator.clipboard.writeText((title.value ? title.value + '\n\n' : '') + text.value); toast('Скопійовано'); }
       catch { toast('Не вдалося скопіювати'); }
@@ -879,12 +1089,16 @@ function mountList(n) {
   doneHead.onclick = () => { doneOpen = !doneOpen; localStorage.setItem('doneOpen', doneOpen ? '1' : '0'); doneUl.hidden = !doneOpen; renderItems(); };
 
   const meta = h('div', { class: 'meta' });
-  const box = h('div', { class: 'editor' }, title, h('div', { class: 'add' }, addInput, addBtn), progress, activeUl, doneHead, doneUl);
+  const listHint = matchMedia('(hover:none)').matches
+    ? hint('list-swipe', '👉 Свайп вправо — відмітити, вліво — видалити. Тап по 👤 — хто це бере.')
+    : hint('list-who', '👤 Тап по іконці біля пункту — призначити, хто це бере.');
+  const box = h('div', { class: 'editor' }, title, h('div', { class: 'add' }, addInput, addBtn), listHint, progress, activeUl, doneHead, doneUl);
   Object.assign(editor.els, { title, meta, box, progress, activeUl, doneUl, doneHead, doneOpen: () => doneOpen });
 
   view.replaceChildren(...editorBar(n, [
     ['↺ Зняти всі галочки', () => uncheckAll(n.id)],
     ['🧹 Прибрати відмічені', () => clearDone(n.id)],
+    ['⧉ Зробити копію (без галочок)', () => duplicateNote(n.id)],
     ['📋 Копіювати як текст', async () => {
       const txt = (title.value ? title.value + '\n' : '') + items.map(i => (i.done ? '✓ ' : '• ') + i.text).join('\n');
       try { await navigator.clipboard.writeText(txt); toast('Скопійовано'); } catch { toast('Не вдалося скопіювати'); }
@@ -901,7 +1115,8 @@ function mountList(n) {
 }
 function renderProgress() {
   const { progress } = editor.els;
-  const total = items.length, done = items.filter(i => i.done).length;
+  const vis = items.filter(i => !hiddenIds.has('i:' + i.id));
+  const total = vis.length, done = vis.filter(i => i.done).length;
   if (!total) { progress.replaceChildren(); return; }
   progress.replaceChildren(h('div', { class: 'pbar' }, h('i', { style: `width:${Math.round(done / total * 100)}%` })),
     h('span', {}, done === total ? 'Усе ✨' : `${done}/${total}`));
@@ -909,7 +1124,8 @@ function renderProgress() {
 function renderItems() {
   if (!editor?.els?.activeUl) return;
   const { activeUl, doneUl, doneHead } = editor.els;
-  const active = items.filter(i => !i.done), done = items.filter(i => i.done);
+  const vis = items.filter(i => !hiddenIds.has('i:' + i.id));
+  const active = vis.filter(i => !i.done), done = vis.filter(i => i.done);
   syncList(activeUl, active);
   syncList(doneUl, done);
   doneHead.hidden = done.length === 0;
@@ -925,7 +1141,7 @@ function syncList(ul, arr) {
     if (ul.children[idx] !== li) ul.insertBefore(li, ul.children[idx] || null);
     existing.delete(it.id);
   });
-  existing.forEach((li, id) => { li.remove(); if (!items.find(i => i.id === id)) itemEls.delete(id); });
+  existing.forEach((li, id) => { li.remove(); if (!items.find(i => i.id === id && !hiddenIds.has('i:' + id))) itemEls.delete(id); });
 }
 function makeItem(it) {
   const id = it.id;
@@ -939,23 +1155,44 @@ function makeItem(it) {
     if (!v) return deleteItem(id);
     track(updateDoc(doc(itemsCol(editor.id), id), { text: v }));
   });
-  const by = h('span', { class: 'by' });
+  const who = h('button', { class: 'who', type: 'button', 'aria-label': 'Хто бере', onclick: () => cycleWho(id) });
   const del = h('button', { class: 'icon-btn del', 'aria-label': 'Видалити пункт', onclick: () => deleteItem(id) }, '×');
-  const li = h('li', { class: 'item' }, cb, tx, by, del);
+  const inner = h('div', { class: 'item-inner' }, cb, tx, who, del);
+  const li = h('li', { class: 'item' }, inner);
   li.dataset.id = id;
-  li._els = { cb, tx, by };
+  li._els = { cb, tx, who };
+  swipeable(li, inner, {
+    right: { label: '✓ Готово', fn: () => toggleItem(id) },
+    left: { label: '🗑 Видалити', fly: true, fn: () => deleteItem(id) }
+  });
   return li;
 }
 function updateItemEl(li, it) {
-  const { cb, tx, by } = li._els;
+  const { cb, tx, who } = li._els;
   cb.checked = !!it.done;
   if (document.activeElement !== tx && tx.value !== it.text) tx.value = it.text;
-  by.replaceChildren(...(it.done && it.doneBy ? [avatar(it.doneBy, 'sm')] : []));
+  li._under.querySelector('.sw-r').textContent = it.done ? '↺ Повернути' : '✓ Готово';
+  if (it.done) {
+    who.disabled = true;
+    who.replaceChildren(...(it.doneBy ? [avatar(it.doneBy, 'sm')] : []));
+    who.title = it.doneBy ? 'Відмітив(ла): ' + prof(it.doneBy).name : '';
+  } else {
+    who.disabled = false;
+    who.replaceChildren(it.who ? avatar(it.who, 'sm') : h('span', { class: 'who-empty' }, '👤'));
+    who.title = it.who ? 'Бере: ' + prof(it.who).name : 'Хто бере?';
+  }
+}
+function cycleWho(id) {
+  const it = items.find(i => i.id === id); if (!it || it.done) return;
+  const order = [null, me(), partnerId()].filter((v, i) => i === 0 || v);
+  const next = order[(order.indexOf(it.who || null) + 1) % order.length];
+  track(updateDoc(doc(itemsCol(editor.id), id), { who: next }));
+  if (next) toast(`Бере: ${prof(next).name}`, null, 1200);
 }
 function addItems(listId, texts) {
   const b = writeBatch(db);
   const t = Date.now();
-  texts.forEach((text, i) => b.set(doc(itemsCol(listId)), { text, done: false, order: t + i, by: me(), doneBy: null }));
+  texts.forEach((text, i) => b.set(doc(itemsCol(listId)), { text, done: false, order: t + i, by: me(), doneBy: null, who: null }));
   b.update(noteRef(listId), { itemsTotal: increment(texts.length), ...touch() });
   track(b.commit());
 }
@@ -965,13 +1202,21 @@ function toggleItem(id) {
   b.update(doc(itemsCol(editor.id), id), { done: !it.done, doneBy: it.done ? null : me() });
   b.update(noteRef(editor.id), { itemsDone: increment(it.done ? -1 : 1), ...touch() });
   track(b.commit());
+  if (!it.done) {
+    const vis = items.filter(i => !hiddenIds.has('i:' + i.id));
+    const doneAfter = vis.filter(i => i.done).length + 1;
+    if (vis.length >= 2 && doneAfter === vis.length) { confetti(); toast('Список виконано! 🎉'); }
+  }
 }
 function deleteItem(id) {
   const it = items.find(i => i.id === id); if (!it) return;
-  const b = writeBatch(db);
-  b.delete(doc(itemsCol(editor.id), id));
-  b.update(noteRef(editor.id), { itemsTotal: increment(-1), itemsDone: increment(it.done ? -1 : 0), ...touch() });
-  track(b.commit());
+  const listId = editor.id, pid = pairId, snapshot = { ...it };
+  softDelete('i:' + id, `Видалено «${short(it.text)}»`, () => {
+    const b = writeBatch(db);
+    b.delete(doc(db, 'pairs', pid, 'notes', listId, 'items', id));
+    b.update(doc(db, 'pairs', pid, 'notes', listId), { itemsTotal: increment(-1), itemsDone: increment(snapshot.done ? -1 : 0), ...touch() });
+    track(b.commit());
+  });
 }
 function uncheckAll(listId) {
   const done = items.filter(i => i.done); if (!done.length) return;
@@ -981,22 +1226,70 @@ function uncheckAll(listId) {
   track(b.commit()); toast('Галочки знято');
 }
 function clearDone(listId) {
-  const done = items.filter(i => i.done); if (!done.length) return;
-  if (!confirm(`Видалити ${done.length} відмічених пунктів?`)) return;
-  const b = writeBatch(db);
-  done.forEach(i => b.delete(doc(itemsCol(listId), i.id)));
-  b.update(noteRef(listId), { itemsTotal: increment(-done.length), itemsDone: increment(-done.length), ...touch() });
-  track(b.commit());
+  const done = items.filter(i => i.done && !hiddenIds.has('i:' + i.id)); if (!done.length) return;
+  const pid = pairId;
+  done.forEach(i => hiddenIds.add('i:' + i.id));
+  softDelete('clear:' + listId + ':' + Date.now(), `Прибрано відмічених: ${done.length}`, () => {
+    const b = writeBatch(db);
+    done.forEach(i => b.delete(doc(db, 'pairs', pid, 'notes', listId, 'items', i.id)));
+    b.update(doc(db, 'pairs', pid, 'notes', listId), { itemsTotal: increment(-done.length), itemsDone: increment(-done.length), ...touch() });
+    track(b.commit());
+    done.forEach(i => hiddenIds.delete('i:' + i.id));
+  }, () => done.forEach(i => hiddenIds.delete('i:' + i.id)));
 }
 function healCounters(listId, snap) {
-  if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+  if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || pendingDeletes.size) return;
   const n = notes.find(x => x.id === listId); if (!n) return;
   const total = items.length, done = items.filter(i => i.done).length;
   if (n.itemsTotal !== total || n.itemsDone !== done)
     track(updateDoc(noteRef(listId), { itemsTotal: total, itemsDone: done }));
 }
 
+/* ---------- свайп від лівого краю = назад (у PWA на iPhone немає системного) ---------- */
+(() => {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!isIOS || !standalone) return;
+  let edge = null;
+  document.addEventListener('touchstart', (e) => {
+    if (!(location.hash.startsWith('#/n/') || location.hash === '#/me')) return;
+    const t = e.touches[0];
+    if (t.clientX < 26) edge = { x: t.clientX, y: t.clientY, dx: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!edge) return;
+    const t = e.touches[0], dx = t.clientX - edge.x, dy = t.clientY - edge.y;
+    if (!edge.on) {
+      if (Math.abs(dy) > Math.abs(dx)) { edge = null; return; }
+      if (dx < 10) return;
+      edge.on = true; view.style.transition = 'none';
+    }
+    edge.dx = Math.max(0, dx);
+    view.style.transform = `translateX(${edge.dx}px)`;
+    view.style.opacity = String(1 - edge.dx / (innerWidth * 1.6));
+  }, { passive: true });
+  const end = () => {
+    if (!edge) return;
+    const go = edge.on && edge.dx > innerWidth * 0.28;
+    view.style.transition = 'transform .18s ease, opacity .18s ease';
+    if (go) {
+      view.style.transform = `translateX(${innerWidth}px)`; view.style.opacity = '0';
+      setTimeout(() => { view.style.transition = 'none'; view.style.transform = ''; view.style.opacity = ''; location.hash = '#/'; }, 170);
+    } else { view.style.transform = ''; view.style.opacity = ''; }
+    edge = null;
+  };
+  document.addEventListener('touchend', end);
+  document.addEventListener('touchcancel', end);
+})();
+
+// якщо застосунок закривають, поки висить "Скасувати", — видаляємо одразу
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushDeletes(); });
+addEventListener('pagehide', flushDeletes);
+
 /* ---------- PWA ---------- */
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (homeEls) renderHome(); });
+addEventListener('appinstalled', () => { installEvt = null; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
 </script>
 </body>

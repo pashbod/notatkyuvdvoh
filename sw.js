@@ -1,11 +1,11 @@
 // Service worker: кешує файли застосунку, щоб він відкривався без інтернету.
 // Після будь-якої зміни файлів підніми версію (v3, v4…), щоб телефони підтягнули оновлення.
-const CACHE = 'notatky-v4';
+const CACHE = 'notatky-v6';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500;1,600&family=Nunito:wght@400;600;700;800&display=swap';
 const SHELL = [
   './', './index.html', './firebase-config.js', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png',
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js'
 ];
 
@@ -47,7 +47,19 @@ self.addEventListener('fetch', (e) => {
   // Firestore й Auth не чіпаємо: у Firebase своя офлайн-логіка
   if (url.origin !== self.location.origin) return;
 
-  // Свої файли: віддаємо з кешу миттєво, а у фоні оновлюємо кеш з мережі
+  // Сама сторінка: спершу мережа (щоб оновлення приходили одразу), офлайн/повільно — кеш
+  if (req.mode === 'navigate') {
+    e.respondWith(caches.open(CACHE).then(async (c) => {
+      const cached = await c.match('./index.html');
+      const network = fetch(req).then((res) => { if (res.ok) c.put('./index.html', res.clone()); return res; });
+      if (!cached) return network;
+      const timeout = new Promise((r) => setTimeout(() => r(cached), 2500));
+      return Promise.race([network.catch(() => cached), timeout]);
+    }));
+    return;
+  }
+
+  // Інші свої файли: з кешу миттєво, у фоні оновлюємо
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const key = req.mode === 'navigate' ? './index.html' : req;
     const cached = await c.match(key, { ignoreSearch: true });
