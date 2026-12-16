@@ -191,6 +191,11 @@ label.lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin
   background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:50;opacity:0;
   transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.95}
+.big-code{font:700 38px/1 var(--serif);letter-spacing:.18em;text-align:center;padding:18px 0 6px;color:var(--accent);user-select:all}
+.code-input{text-align:center;font:700 24px var(--sans);letter-spacing:.25em;text-transform:uppercase}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font:italic 600 15px var(--serif);margin:18px 0 2px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.panel h2 + .field{margin-top:0}
 .editor[data-color=yellow]{background:var(--n-yellow)} .editor[data-color=green]{background:var(--n-green)}
 .editor[data-color=blue]{background:var(--n-blue)} .editor[data-color=pink]{background:var(--n-pink)}
 .editor[data-color=purple]{background:var(--n-purple)}
@@ -210,10 +215,10 @@ label.lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signOut, deleteUser }
+  sendPasswordResetEmail, signOut }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy,
+  collection, doc, getDoc, setDoc, updateDoc, arrayUnion, deleteDoc, onSnapshot, query, orderBy,
   increment, writeBatch, getDocs, waitForPendingWrites }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, NAMES } from './firebase-config.js';
@@ -240,15 +245,15 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
   return el;
 }
-const me = () => (auth.currentUser?.email || '').toLowerCase();
+const me = () => auth.currentUser?.uid || '';
 const COLORS = ['', 'yellow', 'green', 'blue', 'pink', 'purple'];
 const AV_COLORS = ['teal', 'coral', 'plum', 'ocean', 'olive', 'rose'];
 const EMOJIS = ['🦊','🐻','🐱','🐶','🐰','🐼','🦉','🐸','🦄','🐝','🌻','🌙','⭐','🍓','🍕','☕'];
 let profiles = {};
 function prof(email) {
-  const e = (email || '').toLowerCase();
+  const e = email || '';
   const p = profiles[e] || {};
-  return { name: p.name || NAMES?.[e] || (e ? e.split('@')[0] : ''), emoji: p.emoji || '🙂', color: p.color || 'teal' };
+  return { name: p.name || NAMES?.[e] || (e.includes('@') ? e.split('@')[0] : '…'), emoji: p.emoji || '🙂', color: p.color || 'teal' };
 }
 function avatar(email, size = '') {
   const p = prof(email);
@@ -321,64 +326,212 @@ function flushPatch() {
   if (!patchId || !Object.keys(patchBuf).length) { patchId = null; return; }
   const id = patchId, p = patchBuf; patchBuf = {}; patchId = null;
   if (!notes.find(n => n.id === id)) return;
-  track(updateDoc(doc(db, 'notes', id), { ...p, updatedAt: Date.now(), updatedBy: me() }));
+  track(updateDoc(noteRef(id), { ...p, updatedAt: Date.now(), updatedBy: me() }));
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPatch(); });
 addEventListener('pagehide', flushPatch);
 
-/* ---------- auth ---------- */
+/* ---------- auth & pair ---------- */
+// ?pair=КОД у посиланні → підставимо код у поле "Приєднатися"
+(() => {
+  const u = new URL(location.href), c = u.searchParams.get('pair');
+  if (c) { localStorage.setItem('pairInvite', c.trim().toUpperCase()); u.searchParams.delete('pair'); history.replaceState(null, '', u.pathname + u.hash); }
+})();
+let pairId = null, pairData = null, unsubPair = null;
+const notesCol = () => collection(db, 'pairs', pairId, 'notes');
+const noteRef = (id) => doc(db, 'pairs', pairId, 'notes', id);
+const profilesCol = () => collection(db, 'pairs', pairId, 'profiles');
+const profileRef = () => doc(db, 'pairs', pairId, 'profiles', me());
+const userRef = () => doc(db, 'users', me());
+const myEmail = () => auth.currentUser?.email || '';
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genCode() {
+  const r = crypto.getRandomValues(new Uint32Array(6));
+  return [...r].map(x => CODE_ABC[x % CODE_ABC.length]).join('');
+}
+const cleanCode = (c) => (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const pairLink = () => location.origin + location.pathname + '?pair=' + (pairData?.code || '');
+
+function stopListeners() {
+  [unsubNotes, unsubProfiles, unsubItems, unsubPair].forEach(f => f && f());
+  unsubNotes = unsubProfiles = unsubItems = unsubPair = null;
+}
+
+async function createPair() {
+  for (let i = 0; i < 5; i++) {
+    const code = genCode();
+    const pref = doc(collection(db, 'pairs'));
+    const b = writeBatch(db);
+    b.set(pref, { code, members: [me()], createdBy: me(), createdAt: Date.now() });
+    b.set(doc(db, 'pairCodes', code), { pairId: pref.id });
+    b.set(userRef(), { pairId: pref.id, email: myEmail() }, { merge: true });
+    try { await b.commit(); return pref.id; }
+    catch (e) { if (e.code !== 'permission-denied') throw e; } // код зайнятий → пробуємо інший
+  }
+  throw new Error('Не вдалося створити пару, спробуй ще раз');
+}
+async function joinPair(raw) {
+  const code = cleanCode(raw);
+  if (code.length !== 6) throw new Error('Код має бути з 6 символів');
+  let snap;
+  try { snap = await getDoc(doc(db, 'pairCodes', code)); }
+  catch (e) { throw new Error(navigator.onLine ? 'Помилка: ' + e.code : 'Потрібен інтернет'); }
+  if (!snap.exists()) throw new Error('Такого коду немає. Перевір літери.');
+  const pid = snap.data().pairId;
+  const b = writeBatch(db);
+  b.update(doc(db, 'pairs', pid), { members: arrayUnion(me()) });
+  b.set(userRef(), { pairId: pid, email: myEmail() }, { merge: true });
+  try { await b.commit(); }
+  catch (e) { throw new Error(e.code === 'permission-denied' ? 'У цій парі вже двоє людей' : 'Помилка: ' + e.code); }
+  localStorage.removeItem('pairInvite');
+  return pid;
+}
+
 $('#me').onclick = () => { location.hash = '#/me'; };
-onAuthStateChanged(auth, (u) => {
-  [unsubNotes, unsubProfiles].forEach(f => f && f());
-  unsubNotes = unsubProfiles = null;
+onAuthStateChanged(auth, async (u) => {
+  stopListeners(); pairId = null; pairData = null;
   if (!u) { notes = []; notesLoaded = false; profiles = {}; showLogin(); return; }
+  $('#topbar').hidden = true; $('#fabZone').hidden = true;
+  view.replaceChildren(h('div', { class: 'empty' }, 'Відкриваю блокнот…'));
+  let pid = localStorage.getItem('pair:' + u.uid);
+  try {
+    const s = await getDoc(userRef());
+    if (s.exists() && s.data().pairId) pid = s.data().pairId;
+    else if (!s.metadata.fromCache) pid = null;
+  } catch (e) { /* офлайн: беремо пару з пам'яті телефона */ }
+  if (auth.currentUser !== u) return;
+  if (pid) enterPair(pid); else showPairSetup();
+});
+
+function enterPair(pid) {
+  pairId = pid;
+  localStorage.setItem('pair:' + me(), pid);
+  unsubPair = onSnapshot(doc(db, 'pairs', pid), (s) => { pairData = s.data() || null; refreshProfileIfOpen(); }, () => {});
+  startApp();
+}
+
+function startApp() {
   $('#topbar').hidden = false; $('#sync').hidden = false; $('#me').hidden = false;
   renderSync(); renderMe();
   track(waitForPendingWrites(db));
   const onErr = (err) => {
     console.error(err);
-    if (err.code === 'permission-denied') { toast('Цей акаунт не має доступу до нотатника'); signOut(auth); }
-    else toast('Помилка: ' + err.code);
+    if (err.code === 'permission-denied') {
+      stopListeners(); localStorage.removeItem('pair:' + me()); pairId = null;
+      showPairSetup('Немає доступу до цієї пари. Створи нову або приєднайся за кодом.');
+    } else toast('Помилка: ' + err.code);
   };
-  unsubNotes = onSnapshot(query(collection(db, 'notes'), orderBy('updatedAt', 'desc')),
+  unsubNotes = onSnapshot(query(notesCol(), orderBy('updatedAt', 'desc')),
     { includeMetadataChanges: true },
     (snap) => { notes = snap.docs.map(d => ({ id: d.id, ...d.data() })); notesLoaded = true; onNotesChanged(snap.metadata.fromCache); },
     onErr);
-  unsubProfiles = onSnapshot(collection(db, 'profiles'), { includeMetadataChanges: true }, (snap) => {
+  unsubProfiles = onSnapshot(profilesCol(), { includeMetadataChanges: true }, (snap) => {
     profiles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    if (!snap.metadata.fromCache && !profiles[me()]) {
+      const pendingName = localStorage.getItem('pendingName');
+      if (pendingName) {
+        localStorage.removeItem('pendingName');
+        track(setDoc(profileRef(), { name: pendingName,
+          emoji: EMOJIS[Math.floor(Math.random() * 8)], color: AV_COLORS[Math.floor(Math.random() * AV_COLORS.length)], updatedAt: Date.now() }));
+        askedForProfile = true;
+      } else if (!askedForProfile) { askedForProfile = true; location.hash = '#/me'; }
+    }
     renderMe();
+    refreshProfileIfOpen();
     if (homeEls) fillHome();
     if (editor && !editor.waiting) { const n = notes.find(x => x.id === editor.id); if (n) updateEditor(n); if (items.length) renderItems(); }
-    // перший вхід без профілю → одразу на сторінку "Як тебе звати?"
-    if (!snap.metadata.fromCache && !profiles[me()] && !askedForProfile) {
-      askedForProfile = true; location.hash = '#/me';
-    }
   }, onErr);
   route();
-});
+}
 function renderMe() {
   const b = $('#me'), p = prof(me());
   b.className = `avatar av-${p.color}`; b.textContent = p.emoji; b.title = p.name;
+}
+
+async function sharePairCode() {
+  if (!pairData?.code) return toast('Код ще завантажується');
+  const text = `Приєднуйся до нашого блокнота 📝 Код пари: ${pairData.code}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Нотатки·Вдвох', text, url: pairLink() }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text + '\n' + pairLink()); toast('Код і посилання скопійовано'); }
+  catch { toast('Код: ' + pairData.code); }
+}
+
+/* ---------- pair setup ---------- */
+function showPairSetup(error = '') {
+  $('#topbar').hidden = true; $('#fabZone').hidden = true; editor = null; homeEls = null;
+  const invite = localStorage.getItem('pairInvite') || '';
+  const code = h('input', { class: 'field code-input', placeholder: 'ABC123', maxlength: 8, value: invite,
+    autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  code.addEventListener('input', () => { const p = code.selectionStart; code.value = cleanCode(code.value); code.setSelectionRange(p, p); });
+  const msg = h('div', { class: 'msg err' }, error);
+  const createBtn = h('button', { class: invite ? 'ghost' : 'primary', type: 'button' }, '💑 Створити пару');
+  const joinBtn = h('button', { class: invite ? 'primary' : 'ghost', type: 'submit' }, 'Приєднатися');
+  const busy = (v) => { createBtn.disabled = joinBtn.disabled = v; };
+
+  createBtn.onclick = async () => {
+    busy(true); msg.textContent = '';
+    try { const pid = await createPair(); showPairCreated(pid); }
+    catch (e) { msg.textContent = navigator.onLine ? (e.message || 'Помилка') : 'Потрібен інтернет'; busy(false); }
+  };
+  const form = h('form', { class: 'login' },
+    h('div', { class: 'logo' }, 'Нотатки', h('b', {}, '·'), 'Вдвох'),
+    h('p', { class: 'sub' }, 'Останній крок: об\'єднайтеся в пару. Один створює пару, інший вводить код.'),
+    h('div', { class: 'panel' },
+      invite ? h('div', { class: 'banner', style: 'margin:0 0 12px' }, h('span', {}, '💌 Тебе запросили в пару! Код уже вставлено.')) : null,
+      h('h2', {}, 'У мене є код'),
+      code, joinBtn,
+      h('div', { class: 'or' }, 'або'),
+      createBtn,
+      msg,
+      h('button', { class: 'ghost', type: 'button', style: 'color:var(--muted)', onclick: () => signOut(auth) }, 'Вийти з акаунта')));
+  form.onsubmit = async (e) => {
+    e.preventDefault(); busy(true); msg.textContent = '';
+    try { const pid = await joinPair(code.value); toast('Ви в парі 🎉'); enterPair(pid); }
+    catch (ex) { msg.textContent = ex.message; busy(false); }
+  };
+  view.replaceChildren(form);
+}
+function showPairCreated(pid) {
+  pairId = pid;
+  localStorage.setItem('pair:' + me(), pid);
+  const codeBox = h('div', { class: 'big-code' }, '······');
+  const status = h('p', { class: 'sub', style: 'text-align:center;margin:14px 0 0' }, '⏳ Чекаємо, поки партнер введе код…');
+  unsubPair = onSnapshot(doc(db, 'pairs', pid), (s) => {
+    pairData = s.data() || null;
+    if (pairData?.code) codeBox.textContent = pairData.code;
+    if ((pairData?.members || []).length >= 2) status.textContent = '🎉 Партнер приєднався!';
+  }, () => {});
+  view.replaceChildren(h('div', { class: 'login' },
+    h('div', { class: 'logo' }, 'Нотатки', h('b', {}, '·'), 'Вдвох'),
+    h('div', { class: 'panel', style: 'text-align:center' },
+      h('h2', {}, 'Код вашої пари'),
+      codeBox,
+      h('button', { class: 'primary', onclick: sharePairCode }, '📤 Надіслати код'),
+      status,
+      h('button', { class: 'ghost', onclick: () => { const u = unsubPair; unsubPair = null; u && u(); enterPair(pid); } }, 'Відкрити блокнот →'))));
 }
 
 /* ---------- login / sign up ---------- */
 function showLogin() {
   $('#topbar').hidden = true; $('#fabZone').hidden = true;
   editor = null; homeEls = null; askedForProfile = false;
-  let mode = 'in';
-  const tIn = h('button', { type: 'button', class: 'on' }, 'Вхід');
+  const invited = !!localStorage.getItem('pairInvite');
+  let mode = invited ? 'up' : 'in';
+  const tIn = h('button', { type: 'button' }, 'Вхід');
   const tUp = h('button', { type: 'button' }, 'Реєстрація');
-  const nameWrap = h('div', { hidden: true },
-    h('label', { class: 'lbl' }, 'Як тебе звати'),
-    h('input', { class: 'field', id: 'su-name', placeholder: 'Твоє ім\'я', autocomplete: 'nickname' }));
+  const nameIn = h('input', { class: 'field', placeholder: 'Твоє ім\'я', autocomplete: 'nickname', maxlength: 30 });
+  const upOnly = h('div', {}, h('label', { class: 'lbl' }, 'Як тебе звати'), nameIn);
   const email = h('input', { class: 'field', type: 'email', placeholder: 'name@gmail.com', autocomplete: 'username' });
   const pass = h('input', { class: 'field', type: 'password', placeholder: 'Мінімум 6 символів', autocomplete: 'current-password' });
   const msg = h('div', { class: 'msg' });
-  const btn = h('button', { class: 'primary', type: 'submit' }, 'Увійти');
+  const btn = h('button', { class: 'primary', type: 'submit' });
   const forgot = h('button', { class: 'ghost', type: 'button' }, 'Забув пароль?');
   const setMode = (m) => {
     mode = m; tIn.classList.toggle('on', m === 'in'); tUp.classList.toggle('on', m === 'up');
-    nameWrap.hidden = m !== 'up'; forgot.hidden = m !== 'in';
+    upOnly.hidden = m !== 'up'; forgot.hidden = m !== 'in';
     btn.textContent = m === 'in' ? 'Увійти' : 'Створити акаунт';
     pass.autocomplete = m === 'in' ? 'current-password' : 'new-password';
     msg.textContent = ''; msg.className = 'msg';
@@ -386,15 +539,15 @@ function showLogin() {
   tIn.onclick = () => setMode('in'); tUp.onclick = () => setMode('up');
   const say = (t, ok) => { msg.textContent = t; msg.className = 'msg ' + (ok ? 'ok' : 'err'); };
   const errText = (c) => ({
-    'auth/network-request-failed': 'Немає інтернету. Вхід і реєстрація потребують мережі.',
+    'auth/network-request-failed': 'Не вдалося зв\'язатися з Firebase. Перевір інтернет або firebase-config.js.',
     'auth/invalid-credential': 'Невірний email або пароль',
     'auth/wrong-password': 'Невірний email або пароль',
     'auth/user-not-found': 'Такого акаунта немає. Перейди на «Реєстрація».',
-    'auth/email-already-in-use': 'Цей email вже зареєстрований. Спробуй «Вхід» або «Забув пароль?»',
+    'auth/email-already-in-use': 'Цей email вже зареєстрований. Перейди на «Вхід».',
     'auth/weak-password': 'Пароль занадто короткий (мінімум 6 символів)',
     'auth/invalid-email': 'Схоже, email введено з помилкою',
+    'auth/missing-password': 'Введи пароль',
     'auth/operation-not-allowed': 'У Firebase не ввімкнено вхід через Email/Password',
-    'auth/admin-restricted-operation': 'Реєстрацію вимкнено в налаштуваннях Firebase',
     'auth/too-many-requests': 'Забагато спроб. Зачекай кілька хвилин.'
   }[c] || 'Помилка: ' + c);
 
@@ -408,38 +561,27 @@ function showLogin() {
     h('div', { class: 'logo' }, 'Нотатки', h('b', {}, '·'), 'Вдвох'),
     h('p', { class: 'sub' }, 'Спільний блокнот для двох. Працює навіть без інтернету.'),
     h('div', { class: 'panel' },
+      invited ? h('div', { class: 'banner', style: 'margin:0 0 12px' }, h('span', {}, '💌 Тебе запросили в пару! Зареєструйся, і код підставиться сам.')) : null,
       h('div', { class: 'tabs' }, tIn, tUp),
-      nameWrap,
+      upOnly,
       h('label', { class: 'lbl' }, 'Email'), email,
       h('label', { class: 'lbl' }, 'Пароль'), pass,
       btn, forgot, msg));
 
   form.onsubmit = async (e) => {
-    e.preventDefault(); msg.textContent = ''; btn.disabled = true;
-    const em = email.value.trim();
+    e.preventDefault(); msg.textContent = '';
+    if (mode === 'up' && !nameIn.value.trim()) return say('Напиши, як тебе звати');
+    btn.disabled = true;
     try {
-      if (mode === 'in') {
-        await signInWithEmailAndPassword(auth, em, pass.value);
-      } else {
-        const name = $('#su-name').value.trim();
-        if (!name) { say('Напиши, як тебе звати'); return; }
-        const cred = await createUserWithEmailAndPassword(auth, em, pass.value);
-        try {
-          await setDoc(doc(db, 'profiles', em.toLowerCase()),
-            { name, emoji: EMOJIS[Math.floor(Math.random() * 8)], color: AV_COLORS[Math.floor(Math.random() * AV_COLORS.length)], updatedAt: Date.now() });
-          askedForProfile = true; // ім'я вже є, не перекидаємо в профіль
-          location.hash = '#/';
-        } catch (ex) {
-          if (ex.code === 'permission-denied') {
-            // email не в списку дозволених у Security Rules → прибираємо щойно створений акаунт
-            await deleteUser(cred.user).catch(() => signOut(auth));
-            say('Цього email немає в списку дозволених. Додай його у firestore.rules.');
-          } else throw ex;
-        }
+      if (mode === 'in') await signInWithEmailAndPassword(auth, email.value.trim(), pass.value);
+      else {
+        localStorage.setItem('pendingName', nameIn.value.trim());
+        await createUserWithEmailAndPassword(auth, email.value.trim(), pass.value);
       }
     } catch (ex) { say(errText(ex.code)); }
     finally { btn.disabled = false; }
   };
+  setMode(mode);
   view.replaceChildren(form);
 }
 
@@ -471,27 +613,29 @@ function onNotesChanged(fromCache) {
 /* ---------- profile / settings ---------- */
 function renderProfile() {
   editor = null;
+  view.dataset.dirty = '0';
   const p = prof(me());
   let emoji = p.emoji, color = p.color;
   const big = h('span', { class: `avatar lg av-${color}` }, emoji);
   const who = h('div', { class: 'who' }, p.name);
   const name = h('input', { class: 'field', value: profiles[me()]?.name || '', placeholder: 'Як тебе звати', maxlength: 30 });
-  const refresh = () => {
+  const refresh = (user) => {
+    if (user) view.dataset.dirty = '1';
     big.className = `avatar lg av-${color}`; big.textContent = emoji;
     who.textContent = name.value.trim() || p.name;
     emojiGrid.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.textContent === emoji));
     colorRow.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.c === color));
   };
-  name.addEventListener('input', refresh);
+  name.addEventListener('input', () => refresh(true));
   const emojiGrid = h('div', { class: 'emoji-grid' },
-    EMOJIS.map(e => h('button', { type: 'button', onclick: () => { emoji = e; refresh(); } }, e)));
+    EMOJIS.map(e => h('button', { type: 'button', onclick: () => { emoji = e; refresh(true); } }, e)));
   const colorRow = h('div', { class: 'av-row' },
-    AV_COLORS.map(c => { const b = h('button', { type: 'button', class: `av-${c}`, 'aria-label': c, onclick: () => { color = c; refresh(); } }); b.dataset.c = c; return b; }));
+    AV_COLORS.map(c => { const b = h('button', { type: 'button', class: `av-${c}`, 'aria-label': c, onclick: () => { color = c; refresh(true); } }); b.dataset.c = c; return b; }));
   const save = h('button', { class: 'primary' }, 'Зберегти');
   save.onclick = () => {
     const nm = name.value.trim();
     if (!nm) { toast('Напиши ім\'я'); name.focus(); return; }
-    track(setDoc(doc(db, 'profiles', me()), { name: nm, emoji, color, updatedAt: Date.now() }, { merge: true }));
+    track(setDoc(profileRef(), { name: nm, emoji, color, updatedAt: Date.now() }, { merge: true }));
     toast('Збережено'); location.hash = '#/';
   };
   const curTheme = localStorage.getItem('theme') || 'system';
@@ -506,21 +650,37 @@ function renderProfile() {
       isFirst ? null : h('button', { class: 'icon-btn', 'aria-label': 'Назад', onclick: () => { location.hash = '#/'; } }, '←')),
     h('div', { class: 'panel' },
       isFirst ? h('h2', {}, 'Привіт! Як тебе звати? 👋') : null,
-      h('div', { class: 'profile-head' }, big, h('div', {}, who, h('div', { class: 'mail' }, me()))),
+      h('div', { class: 'profile-head' }, big, h('div', {}, who, h('div', { class: 'mail' }, myEmail()))),
       h('label', { class: 'lbl' }, 'Ім\'я'), name,
       h('label', { class: 'lbl' }, 'Аватар'), emojiGrid,
       h('label', { class: 'lbl' }, 'Колір'), colorRow,
       save),
+    h('div', { class: 'panel' }, h('h2', {}, 'Пара'),
+      (() => {
+        const partner = (pairData?.members || []).find(u => u !== me());
+        return partner
+          ? h('div', { class: 'profile-head' }, avatar(partner), h('div', {}, h('div', { style: 'font-weight:800' }, prof(partner).name), h('div', { class: 'mail' }, 'у парі з тобою 💑')))
+          : h('div', {}, h('p', { class: 'sub', style: 'margin:0 0 8px' }, 'Партнер ще не приєднався. Надішли код:'),
+              h('div', { class: 'big-code' }, pairData?.code || '······'),
+              h('button', { class: 'primary', onclick: sharePairCode }, '📤 Надіслати код'));
+      })()),
     h('div', { class: 'panel' }, h('h2', {}, 'Вигляд'), seg),
     h('div', { class: 'panel' }, h('h2', {}, 'Акаунт'),
       h('button', { class: 'ghost', onclick: async () => {
-        try { await sendPasswordResetEmail(auth, me()); toast('Лист для зміни пароля надіслано на пошту'); }
+        try { await sendPasswordResetEmail(auth, myEmail()); toast('Лист для зміни пароля надіслано на пошту'); }
         catch (ex) { toast('Помилка: ' + ex.code); }
       } }, '🔑 Змінити пароль'),
       h('button', { class: 'ghost danger', onclick: async () => { if (confirm('Вийти з акаунта?')) await signOut(auth); } }, 'Вийти'))
   );
   refresh();
   if (isFirst) name.focus();
+}
+
+// профіль відкритий, а дані (ім'я, код пари) щойно доїхали → перемальовуємо, якщо людина нічого не вводить
+function refreshProfileIfOpen() {
+  if (location.hash !== '#/me' || !auth.currentUser || !pairId) return;
+  if (view.dataset.dirty === '1') return;
+  renderProfile();
 }
 
 /* ---------- home ---------- */
@@ -583,7 +743,7 @@ function renderFab() {
   zone.replaceChildren(opts, fab);
 }
 function createNote(type) {
-  const ref = doc(collection(db, 'notes'));
+  const ref = doc(notesCol());
   const now = Date.now();
   track(setDoc(ref, { type, title: '', text: '', pinned: false, color: '',
     createdAt: now, createdBy: me(), updatedAt: now, updatedBy: me(), itemsTotal: 0, itemsDone: 0 }));
@@ -608,13 +768,13 @@ function leaveEditor() {
   if (unsubItems) { unsubItems(); unsubItems = null; }
   const n = notes.find(x => x.id === id);
   const isEmpty = !els.title.value.trim() && (type === 'list' ? items.length === 0 : !els.text.value.trim());
-  if (n && isEmpty) track(deleteDoc(doc(db, 'notes', id)));
+  if (n && isEmpty) track(deleteDoc(noteRef(id)));
   items = []; itemEls.clear(); editor = null;
 }
 function editorBar(n, extraMenu) {
   const back = h('button', { class: 'icon-btn', 'aria-label': 'Назад', onclick: () => { location.hash = '#/'; } }, '←');
   const pin = h('button', { class: 'icon-btn', 'aria-label': 'Закріпити' }, '📌');
-  pin.onclick = () => { const cur = notes.find(x => x.id === n.id); track(updateDoc(doc(db, 'notes', n.id), { pinned: !cur?.pinned })); };
+  pin.onclick = () => { const cur = notes.find(x => x.id === n.id); track(updateDoc(noteRef(n.id), { pinned: !cur?.pinned })); };
   const sheet = h('div', { class: 'sheet', hidden: true });
   const toggleSheet = (content) => {
     if (!sheet.hidden && sheet.dataset.kind === content.kind) { sheet.hidden = true; return; }
@@ -624,7 +784,7 @@ function editorBar(n, extraMenu) {
     const cur = notes.find(x => x.id === n.id)?.color || '';
     toggleSheet({ kind: 'color', nodes: [h('div', { class: 'colors' }, COLORS.map(c =>
       h('button', { class: 'dot' + (c === cur ? ' sel' : ''), 'data-color': c || null, 'aria-label': c || 'без кольору',
-        onclick: () => { track(updateDoc(doc(db, 'notes', n.id), { color: c })); sheet.hidden = true; } })))] });
+        onclick: () => { track(updateDoc(noteRef(n.id), { color: c })); sheet.hidden = true; } })))] });
   } }, '🎨');
   const more = h('button', { class: 'icon-btn', 'aria-label': 'Ще', onclick: () => {
     toggleSheet({ kind: 'menu', nodes: [
@@ -652,10 +812,10 @@ async function deleteNote(id) {
   const n = notes.find(x => x.id === id);
   if (!confirm(`Видалити «${n?.title || 'Без назви'}»? Це не можна скасувати.`)) return;
   try {
-    const snap = await getDocs(collection(db, 'notes', id, 'items'));
+    const snap = await getDocs(itemsCol(id));
     const b = writeBatch(db);
     snap.docs.forEach(d => b.delete(d.ref));
-    b.delete(doc(db, 'notes', id));
+    b.delete(noteRef(id));
     track(b.commit());
   } catch (e) { toast('Помилка: ' + e.code); return; }
   if (unsubItems) { unsubItems(); unsubItems = null; }
@@ -685,7 +845,7 @@ function mountNote(n) {
 }
 
 /* ---------- list editor ---------- */
-const itemsCol = (listId) => collection(db, 'notes', listId, 'items');
+const itemsCol = (listId) => collection(db, 'pairs', pairId, 'notes', listId, 'items');
 const touch = () => ({ updatedAt: Date.now(), updatedBy: me() });
 
 function mountList(n) {
@@ -796,28 +956,28 @@ function addItems(listId, texts) {
   const b = writeBatch(db);
   const t = Date.now();
   texts.forEach((text, i) => b.set(doc(itemsCol(listId)), { text, done: false, order: t + i, by: me(), doneBy: null }));
-  b.update(doc(db, 'notes', listId), { itemsTotal: increment(texts.length), ...touch() });
+  b.update(noteRef(listId), { itemsTotal: increment(texts.length), ...touch() });
   track(b.commit());
 }
 function toggleItem(id) {
   const it = items.find(i => i.id === id); if (!it) return;
   const b = writeBatch(db);
   b.update(doc(itemsCol(editor.id), id), { done: !it.done, doneBy: it.done ? null : me() });
-  b.update(doc(db, 'notes', editor.id), { itemsDone: increment(it.done ? -1 : 1), ...touch() });
+  b.update(noteRef(editor.id), { itemsDone: increment(it.done ? -1 : 1), ...touch() });
   track(b.commit());
 }
 function deleteItem(id) {
   const it = items.find(i => i.id === id); if (!it) return;
   const b = writeBatch(db);
   b.delete(doc(itemsCol(editor.id), id));
-  b.update(doc(db, 'notes', editor.id), { itemsTotal: increment(-1), itemsDone: increment(it.done ? -1 : 0), ...touch() });
+  b.update(noteRef(editor.id), { itemsTotal: increment(-1), itemsDone: increment(it.done ? -1 : 0), ...touch() });
   track(b.commit());
 }
 function uncheckAll(listId) {
   const done = items.filter(i => i.done); if (!done.length) return;
   const b = writeBatch(db);
   done.forEach(i => b.update(doc(itemsCol(listId), i.id), { done: false, doneBy: null }));
-  b.update(doc(db, 'notes', listId), { itemsDone: increment(-done.length), ...touch() });
+  b.update(noteRef(listId), { itemsDone: increment(-done.length), ...touch() });
   track(b.commit()); toast('Галочки знято');
 }
 function clearDone(listId) {
@@ -825,7 +985,7 @@ function clearDone(listId) {
   if (!confirm(`Видалити ${done.length} відмічених пунктів?`)) return;
   const b = writeBatch(db);
   done.forEach(i => b.delete(doc(itemsCol(listId), i.id)));
-  b.update(doc(db, 'notes', listId), { itemsTotal: increment(-done.length), itemsDone: increment(-done.length), ...touch() });
+  b.update(noteRef(listId), { itemsTotal: increment(-done.length), itemsDone: increment(-done.length), ...touch() });
   track(b.commit());
 }
 function healCounters(listId, snap) {
@@ -833,7 +993,7 @@ function healCounters(listId, snap) {
   const n = notes.find(x => x.id === listId); if (!n) return;
   const total = items.length, done = items.filter(i => i.done).length;
   if (n.itemsTotal !== total || n.itemsDone !== done)
-    track(updateDoc(doc(db, 'notes', listId), { itemsTotal: total, itemsDone: done }));
+    track(updateDoc(noteRef(listId), { itemsTotal: total, itemsDone: done }));
 }
 
 /* ---------- PWA ---------- */
