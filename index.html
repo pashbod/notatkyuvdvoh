@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Нотатки·Вдвох</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Нотатки">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<style>
+:root{
+  --bg:#f6f5f2; --card:#ffffff; --text:#1d1d1f; --muted:#7a7a80; --line:#e4e2dd;
+  --accent:#e0892b; --ok:#2f9e5b; --warn:#d9822b; --danger:#d64545;
+  --c-yellow:#fff4c2; --c-green:#dcf3e1; --c-blue:#dbeafe; --c-pink:#fde2ea; --c-purple:#ece3fb;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141416; --card:#1f1f23; --text:#f2f2f4; --muted:#9a9aa2; --line:#2e2e34;
+    --c-yellow:#3b3520; --c-green:#1f3427; --c-blue:#1e2c40; --c-pink:#3d2230; --c-purple:#2e2640;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:0;outline:none;width:100%}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 110px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;align-items:center;gap:10px;
+  padding:10px 14px;max-width:760px;margin:0 auto}
+.brand{font-weight:700;font-size:20px;flex:1}
+.sync{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--card);color:var(--muted);
+  border:1px solid var(--line);white-space:nowrap}
+.sync::before{content:"●";margin-right:5px}
+.sync.ok::before{color:var(--ok)} .sync.busy::before{color:var(--accent)} .sync.off::before{color:var(--warn)}
+.link{color:var(--muted);font-size:14px}
+
+/* home */
+.search{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:4px 0 14px}
+.section-title{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 2px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;
+  box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:6px;min-height:92px;overflow:hidden}
+.card h3{margin:0;font-size:16px;line-height:1.3;word-break:break-word}
+.card h3.untitled{color:var(--muted);font-weight:500}
+.card .preview{font-size:14px;color:var(--muted);white-space:pre-wrap;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.card .foot{margin-top:auto;font-size:11px;color:var(--muted)}
+.pbar{height:5px;border-radius:9px;background:var(--line);overflow:hidden}
+.pbar>i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .2s}
+[data-color=yellow]{background:var(--c-yellow)} [data-color=green]{background:var(--c-green)}
+[data-color=blue]{background:var(--c-blue)} [data-color=pink]{background:var(--c-pink)}
+[data-color=purple]{background:var(--c-purple)}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
+
+/* FAB */
+.fab-zone{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:20}
+.fab{width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;line-height:58px;
+  box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .15s}
+.fab.open{transform:rotate(45deg)}
+.fab-opt{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 16px;box-shadow:var(--shadow);font-weight:600}
+
+/* editor */
+.ebar{display:flex;align-items:center;gap:4px;margin:2px -6px 6px}
+.icon-btn{min-width:40px;height:40px;border-radius:10px;font-size:19px;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn:active{background:var(--line)}
+.icon-btn.on{color:var(--accent)}
+.spacer{flex:1}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:10px;box-shadow:var(--shadow)}
+.sheet button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px}
+.sheet button:active{background:var(--line)}
+.sheet .danger{color:var(--danger)}
+.colors{display:flex;gap:10px;padding:8px}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.dot.sel{border-color:var(--accent)}
+.editor{border-radius:var(--radius);padding:4px 2px}
+.editor.colored{padding:12px 12px}
+.title-input{font-size:22px;font-weight:700;padding:6px 0}
+.note-text{resize:none;min-height:55vh;padding:6px 0;line-height:1.55;overflow:hidden}
+.meta{font-size:12px;color:var(--muted);margin-top:10px}
+
+/* list */
+.add{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:4px 6px 4px 12px;margin:8px 0 6px;position:sticky;top:58px;z-index:5}
+.add input{padding:8px 0}
+.add button{background:var(--accent);color:#fff;border-radius:9px;min-width:38px;height:36px;font-size:22px}
+.progress-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:10px 2px}
+.progress-row .pbar{flex:1}
+.items{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:2px 0}
+.item .cb{width:22px;height:22px;flex:0 0 22px;margin:0 6px 0 2px;accent-color:var(--ok)}
+.item .item-text{padding:10px 0}
+.item .by{font-size:11px;color:var(--muted);white-space:nowrap}
+.item .del{color:var(--muted);font-size:22px;opacity:.55}
+.done-list .item-text{text-decoration:line-through;color:var(--muted)}
+.done-head{display:flex;width:100%;justify-content:space-between;color:var(--muted);font-size:14px;padding:16px 2px 6px}
+
+/* login, misc */
+.login{max-width:360px;margin:12vh auto 0;display:flex;flex-direction:column;gap:10px;padding:0 6px}
+.login h1{margin:0 0 6px;font-size:28px}
+.login p{margin:0 0 10px;color:var(--muted)}
+.field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.primary{background:var(--accent);color:#fff;border-radius:12px;padding:13px;font-weight:600}
+.primary:disabled{opacity:.6}
+.err{color:var(--danger);font-size:14px;min-height:20px}
+.banner{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;
+  display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px}
+.banner span{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:#222;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;
+  transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:.95}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Нотатки·Вдвох</div>
+  <div id="sync" class="sync ok" hidden>Синхронізовано</div>
+  <button id="logout" class="link" hidden>Вийти</button>
+</header>
+<main class="wrap" id="view"></main>
+<div class="fab-zone" id="fabZone" hidden></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy,
+  increment, writeBatch, getDocs, waitForPendingWrites }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { firebaseConfig, NAMES } from './firebase-config.js';
+
+/* ---------- Firebase ---------- */
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+// Головне для офлайну: локальна база в браузері (IndexedDB) + черга змін
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const view = $('#view');
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+const me = () => auth.currentUser?.email || '';
+const nameOf = (email) => (email && (NAMES[email.toLowerCase()] || email.split('@')[0])) || '';
+const COLORS = ['', 'yellow', 'green', 'blue', 'pink', 'purple'];
+function ago(ms) {
+  if (!ms) return '';
+  const s = (Date.now() - ms) / 1000;
+  if (s < 60) return 'щойно';
+  if (s < 3600) return `${Math.floor(s / 60)} хв тому`;
+  if (s < 86400) return `${Math.floor(s / 3600)} год тому`;
+  return new Date(ms).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' });
+}
+function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+// "- 2 кг картоплі" / "1. Помідори" / "• Вода" → чистий текст пункту
+function parseLines(text) {
+  return text.split(/\r?\n/)
+    .map(l => l.replace(/^\s*(?:[-*•·–—]|\[\s?[xX✓]?\s?\]|☐|✅|☑️?|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim())
+    .filter(l => l && !l.startsWith('#') && !/^\|/.test(l));
+}
+
+/* ---------- sync indicator ---------- */
+// Firestore віддає локальні зміни миттєво, а проміс запису резолвиться,
+// лише коли сервер їх підтвердив. Тому лічимо "незавершені" проміси.
+let pending = 0;
+function track(p) {
+  pending++; renderSync();
+  p.catch(e => { console.error(e); toast('Помилка: ' + (e.code || e.message)); })
+   .finally(() => { pending--; renderSync(); });
+}
+function renderSync() {
+  const el = $('#sync');
+  if (!navigator.onLine) { el.className = 'sync off'; el.textContent = 'Офлайн · збережено на телефоні'; }
+  else if (pending > 0) { el.className = 'sync busy'; el.textContent = 'Синхронізую…'; }
+  else { el.className = 'sync ok'; el.textContent = 'Синхронізовано'; }
+}
+addEventListener('online', renderSync);
+addEventListener('offline', renderSync);
+
+/* ---------- state ---------- */
+let notes = [];
+let notesLoaded = false;
+let unsubNotes = null, unsubItems = null;
+let items = [];
+const itemEls = new Map();
+let editor = null;        // { id, type, waiting, els }
+let homeEls = null;
+let search = '';
+
+/* ---------- debounced note patches ---------- */
+let patchBuf = {}, patchId = null, patchTimer = null;
+function queuePatch(id, patch) {
+  if (patchId && patchId !== id) flushPatch();
+  patchId = id; Object.assign(patchBuf, patch);
+  clearTimeout(patchTimer); patchTimer = setTimeout(flushPatch, 400);
+}
+function flushPatch() {
+  clearTimeout(patchTimer);
+  if (!patchId || !Object.keys(patchBuf).length) { patchId = null; return; }
+  const id = patchId, p = patchBuf; patchBuf = {}; patchId = null;
+  if (!notes.find(n => n.id === id)) return;
+  track(updateDoc(doc(db, 'notes', id), { ...p, updatedAt: Date.now(), updatedBy: me() }));
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushPatch(); });
+addEventListener('pagehide', flushPatch);
+
+/* ---------- auth ---------- */
+$('#logout').onclick = async () => {
+  if (!confirm('Вийти з акаунта?')) return;
+  await signOut(auth);
+};
+onAuthStateChanged(auth, (u) => {
+  if (unsubNotes) { unsubNotes(); unsubNotes = null; }
+  if (!u) { notes = []; notesLoaded = false; showLogin(); return; }
+  $('#sync').hidden = false; $('#logout').hidden = false;
+  renderSync();
+  track(waitForPendingWrites(db)); // зміни, що лишились у черзі з минулого разу
+  unsubNotes = onSnapshot(
+    query(collection(db, 'notes'), orderBy('updatedAt', 'desc')),
+    { includeMetadataChanges: true },
+    (snap) => {
+      notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      notesLoaded = true;
+      onNotesChanged(snap.metadata.fromCache);
+    },
+    (err) => {
+      console.error(err);
+      if (err.code === 'permission-denied') {
+        toast('Цей акаунт не має доступу'); signOut(auth);
+      } else toast('Помилка: ' + err.code);
+    });
+  route();
+});
+
+function showLogin() {
+  $('#sync').hidden = true; $('#logout').hidden = true; $('#fabZone').hidden = true;
+  editor = null; homeEls = null;
+  const email = h('input', { class: 'field', type: 'email', placeholder: 'Email', autocomplete: 'username' });
+  const pass = h('input', { class: 'field', type: 'password', placeholder: 'Пароль', autocomplete: 'current-password' });
+  const err = h('div', { class: 'err' });
+  const btn = h('button', { class: 'primary', type: 'submit' }, 'Увійти');
+  const form = h('form', { class: 'login' },
+    h('h1', {}, '📝 Нотатки'), h('p', {}, 'Спільний нотатник, який працює і без інтернету.'),
+    email, pass, btn, err);
+  form.onsubmit = async (e) => {
+    e.preventDefault(); err.textContent = ''; btn.disabled = true;
+    try { await signInWithEmailAndPassword(auth, email.value.trim(), pass.value); }
+    catch (ex) {
+      err.textContent = ex.code === 'auth/network-request-failed'
+        ? 'Немає інтернету. Перший вхід потребує мережі.'
+        : (ex.code === 'auth/invalid-credential' || ex.code === 'auth/wrong-password' || ex.code === 'auth/user-not-found')
+          ? 'Невірний email або пароль' : 'Помилка: ' + ex.code;
+    } finally { btn.disabled = false; }
+  };
+  view.replaceChildren(form);
+}
+
+/* ---------- routing ---------- */
+addEventListener('hashchange', route);
+function route() {
+  if (!auth.currentUser) return;
+  flushPatch();
+  leaveEditor();
+  const m = location.hash.match(/^#\/n\/(.+)$/);
+  if (m) { homeEls = null; $('#fabZone').hidden = true; openEditor(decodeURIComponent(m[1])); }
+  else renderHome();
+}
+function onNotesChanged(fromCache) {
+  if (editor) {
+    const n = notes.find(x => x.id === editor.id);
+    if (editor.waiting) {
+      if (n) openEditor(editor.id);
+      else if (!fromCache && notesLoaded) { toast('Нотатку не знайдено'); location.hash = '#/'; }
+    } else if (!n) {
+      if (!fromCache) { toast('Цю нотатку видалили'); editor = null; location.hash = '#/'; }
+    } else updateEditor(n);
+  } else if (homeEls) fillHome();
+}
+
+/* ---------- home ---------- */
+function renderHome() {
+  editor = null;
+  const searchInput = h('input', { class: 'search', type: 'search', placeholder: '🔍 Пошук', value: search });
+  searchInput.addEventListener('input', () => { search = searchInput.value; fillHome(); });
+  const body = h('div');
+  const parts = [searchInput];
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS && !navigator.standalone && !localStorage.getItem('hideInstall')) {
+    const b = h('div', { class: 'banner' },
+      h('span', {}, 'Додай на головний екран: кнопка «Поділитися» → «На початковий екран». Так нотатник відкриватиметься й офлайн.'),
+      h('button', { class: 'link', onclick: () => { localStorage.setItem('hideInstall', '1'); b.remove(); } }, '✕'));
+    parts.push(b);
+  }
+  parts.push(body);
+  view.replaceChildren(...parts);
+  homeEls = { body };
+  renderFab();
+  fillHome();
+}
+function fillHome() {
+  if (!homeEls) return;
+  const q = search.trim().toLowerCase();
+  const list = q ? notes.filter(n => ((n.title || '') + '\n' + (n.text || '')).toLowerCase().includes(q)) : notes;
+  const pinned = list.filter(n => n.pinned), rest = list.filter(n => !n.pinned);
+  const out = [];
+  if (!notesLoaded) out.push(h('div', { class: 'empty' }, 'Завантаження…'));
+  else if (!list.length) out.push(h('div', { class: 'empty' }, q ? 'Нічого не знайдено' : 'Поки порожньо. Натисни «+», щоб створити нотатку або список.'));
+  if (pinned.length) out.push(h('div', { class: 'section-title' }, '📌 Закріплені'), h('div', { class: 'grid' }, pinned.map(card)));
+  if (rest.length) {
+    if (pinned.length) out.push(h('div', { class: 'section-title' }, 'Інші'));
+    out.push(h('div', { class: 'grid' }, rest.map(card)));
+  }
+  homeEls.body.replaceChildren(...out);
+}
+function card(n) {
+  const kids = [h('h3', { class: n.title ? '' : 'untitled' }, (n.type === 'list' ? '☑️ ' : '') + (n.title || 'Без назви'))];
+  if (n.type === 'list') {
+    const total = n.itemsTotal || 0, done = n.itemsDone || 0;
+    kids.push(h('div', { class: 'preview' }, total ? `${done} з ${total} відмічено` : 'Порожній список'));
+    if (total) kids.push(h('div', { class: 'pbar' }, h('i', { style: `width:${Math.round(done / total * 100)}%` })));
+  } else if (n.text) kids.push(h('div', { class: 'preview' }, n.text.slice(0, 300)));
+  kids.push(h('div', { class: 'foot' }, [ago(n.updatedAt), nameOf(n.updatedBy)].filter(Boolean).join(' · ')));
+  return h('button', { class: 'card', 'data-color': n.color || null,
+    onclick: () => { location.hash = '#/n/' + encodeURIComponent(n.id); } }, kids);
+}
+function renderFab() {
+  const zone = $('#fabZone'); zone.hidden = false;
+  let open = false;
+  const opts = h('div', { style: 'display:none;flex-direction:column;align-items:flex-end;gap:10px' },
+    h('button', { class: 'fab-opt', onclick: () => createNote('list') }, '☑️ Список'),
+    h('button', { class: 'fab-opt', onclick: () => createNote('note') }, '📝 Нотатка'));
+  const fab = h('button', { class: 'fab', 'aria-label': 'Створити' }, '+');
+  fab.onclick = () => { open = !open; fab.classList.toggle('open', open); opts.style.display = open ? 'flex' : 'none'; };
+  zone.replaceChildren(opts, fab);
+}
+function createNote(type) {
+  const ref = doc(collection(db, 'notes'));
+  const now = Date.now();
+  // НЕ чекаємо await: офлайн проміс висітиме до появи інтернету
+  track(setDoc(ref, { type, title: '', text: '', pinned: false, color: '',
+    createdAt: now, createdBy: me(), updatedAt: now, updatedBy: me(), itemsTotal: 0, itemsDone: 0 }));
+  location.hash = '#/n/' + ref.id;
+}
+
+/* ---------- editor (shared) ---------- */
+function openEditor(id) {
+  const n = notes.find(x => x.id === id);
+  if (!n) {
+    editor = { id, waiting: true };
+    view.replaceChildren(h('div', { class: 'empty' }, 'Завантаження…'));
+    return;
+  }
+  editor = { id, type: n.type, els: {} };
+  if (n.type === 'list') mountList(n); else mountNote(n);
+  updateEditor(n);
+}
+function leaveEditor() {
+  if (!editor || editor.waiting) { editor = null; return; }
+  const { id, els, type } = editor;
+  if (unsubItems) { unsubItems(); unsubItems = null; }
+  const n = notes.find(x => x.id === id);
+  const isEmpty = !els.title.value.trim() && (type === 'list' ? items.length === 0 : !els.text.value.trim());
+  if (n && isEmpty) track(deleteDoc(doc(db, 'notes', id))); // порожні нотатки не засмічують список
+  items = []; itemEls.clear(); editor = null;
+}
+function editorBar(n, extraMenu) {
+  const back = h('button', { class: 'icon-btn', 'aria-label': 'Назад', onclick: () => { location.hash = '#/'; } }, '←');
+  const pin = h('button', { class: 'icon-btn', 'aria-label': 'Закріпити' }, '📌');
+  pin.onclick = () => { const cur = notes.find(x => x.id === n.id); track(updateDoc(doc(db, 'notes', n.id), { pinned: !cur?.pinned })); };
+  const sheet = h('div', { class: 'sheet', hidden: true });
+  const toggleSheet = (content) => {
+    if (!sheet.hidden && sheet.dataset.kind === content.kind) { sheet.hidden = true; return; }
+    sheet.dataset.kind = content.kind; sheet.replaceChildren(...content.nodes); sheet.hidden = false;
+  };
+  const palette = h('button', { class: 'icon-btn', 'aria-label': 'Колір', onclick: () => {
+    const cur = notes.find(x => x.id === n.id)?.color || '';
+    toggleSheet({ kind: 'color', nodes: [h('div', { class: 'colors' }, COLORS.map(c =>
+      h('button', { class: 'dot' + (c === cur ? ' sel' : ''), 'data-color': c || null, 'aria-label': c || 'без кольору',
+        onclick: () => { track(updateDoc(doc(db, 'notes', n.id), { color: c })); sheet.hidden = true; } })))] });
+  } }, '🎨');
+  const more = h('button', { class: 'icon-btn', 'aria-label': 'Ще', onclick: () => {
+    toggleSheet({ kind: 'menu', nodes: [
+      ...extraMenu.map(([label, fn]) => h('button', { onclick: () => { sheet.hidden = true; fn(); } }, label)),
+      h('button', { class: 'danger', onclick: () => { sheet.hidden = true; deleteNote(n.id); } }, '🗑 Видалити')
+    ] });
+  } }, '⋯');
+  editor.els.pin = pin;
+  return [h('div', { class: 'ebar' }, back, h('div', { class: 'spacer' }), pin, palette, more), sheet];
+}
+function updateEditor(n) {
+  if (!editor || editor.waiting || !editor.els.title) return;
+  const { els } = editor;
+  // Не перезаписуємо поле, в якому людина зараз пише
+  if (document.activeElement !== els.title && els.title.value !== (n.title || '') && patchId !== n.id) els.title.value = n.title || '';
+  if (els.text && document.activeElement !== els.text && els.text.value !== (n.text || '') && patchId !== n.id) {
+    els.text.value = n.text || ''; grow(els.text);
+  }
+  els.pin.classList.toggle('on', !!n.pinned);
+  els.box.dataset.color = n.color || '';
+  els.box.classList.toggle('colored', !!n.color);
+  if (!n.color) delete els.box.dataset.color;
+  els.meta.textContent = ['Змінено ' + ago(n.updatedAt), nameOf(n.updatedBy)].filter(Boolean).join(' · ');
+  if (els.progress) renderProgress(n);
+}
+async function deleteNote(id) {
+  const n = notes.find(x => x.id === id);
+  if (!confirm(`Видалити «${n?.title || 'Без назви'}»? Це не можна скасувати.`)) return;
+  try {
+    const snap = await getDocs(collection(db, 'notes', id, 'items'));
+    const b = writeBatch(db);
+    snap.docs.forEach(d => b.delete(d.ref));
+    b.delete(doc(db, 'notes', id));
+    track(b.commit());
+  } catch (e) { toast('Помилка: ' + e.code); return; }
+  editor = null; patchBuf = {}; patchId = null;
+  location.hash = '#/';
+}
+
+/* ---------- note editor ---------- */
+function mountNote(n) {
+  const title = h('input', { class: 'title-input', placeholder: 'Назва', value: n.title || '' });
+  title.addEventListener('input', () => queuePatch(n.id, { title: title.value }));
+  title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); text.focus(); } });
+  const text = h('textarea', { class: 'note-text', placeholder: 'Пиши тут…' });
+  text.value = n.text || '';
+  text.addEventListener('input', () => { grow(text); queuePatch(n.id, { text: text.value }); });
+  const meta = h('div', { class: 'meta' });
+  const box = h('div', { class: 'editor' }, title, text);
+  Object.assign(editor.els, { title, text, meta, box });
+  view.replaceChildren(...editorBar(n, [
+    ['📋 Копіювати текст', async () => {
+      try { await navigator.clipboard.writeText((title.value ? title.value + '\n\n' : '') + text.value); toast('Скопійовано'); }
+      catch { toast('Не вдалося скопіювати'); }
+    }]
+  ]), box, meta);
+  requestAnimationFrame(() => grow(text));
+  if (!n.title && !n.text) title.focus();
+}
+
+/* ---------- list editor ---------- */
+const itemsCol = (listId) => collection(db, 'notes', listId, 'items');
+const touch = () => ({ updatedAt: Date.now(), updatedBy: me() });
+
+function mountList(n) {
+  const title = h('input', { class: 'title-input', placeholder: 'Назва списку', value: n.title || '' });
+  title.addEventListener('input', () => queuePatch(n.id, { title: title.value }));
+  title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addInput.focus(); } });
+
+  const addInput = h('input', { placeholder: 'Додати пункт… (можна вставити цілий список)', enterkeyhint: 'enter' });
+  const addBtn = h('button', { 'aria-label': 'Додати' }, '+');
+  const submit = () => {
+    const lines = parseLines(addInput.value);
+    if (lines.length) addItems(n.id, lines);
+    addInput.value = ''; addInput.focus();
+  };
+  addInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  addBtn.onclick = submit;
+  addInput.addEventListener('paste', e => {
+    const t = e.clipboardData?.getData('text') || '';
+    if (!t.includes('\n')) return;
+    e.preventDefault();
+    const lines = parseLines(t);
+    if (lines.length) { addItems(n.id, lines); toast(`Додано пунктів: ${lines.length}`); }
+  });
+
+  const progress = h('div', { class: 'progress-row' });
+  const activeUl = h('ul', { class: 'items' });
+  const doneUl = h('ul', { class: 'items done-list' });
+  let doneOpen = localStorage.getItem('doneOpen') === '1';
+  doneUl.hidden = !doneOpen;
+  const doneHead = h('button', { class: 'done-head' });
+  doneHead.onclick = () => { doneOpen = !doneOpen; localStorage.setItem('doneOpen', doneOpen ? '1' : '0'); doneUl.hidden = !doneOpen; renderItems(); };
+
+  const meta = h('div', { class: 'meta' });
+  const box = h('div', { class: 'editor' }, title, h('div', { class: 'add' }, addInput, addBtn), progress, activeUl, doneHead, doneUl);
+  Object.assign(editor.els, { title, meta, box, progress, activeUl, doneUl, doneHead, doneOpen: () => doneOpen });
+
+  view.replaceChildren(...editorBar(n, [
+    ['↺ Зняти всі галочки', () => uncheckAll(n.id)],
+    ['🧹 Прибрати відмічені', () => clearDone(n.id)],
+    ['📋 Копіювати як текст', async () => {
+      const txt = (title.value ? title.value + '\n' : '') + items.map(i => (i.done ? '✓ ' : '• ') + i.text).join('\n');
+      try { await navigator.clipboard.writeText(txt); toast('Скопійовано'); } catch { toast('Не вдалося скопіювати'); }
+    }]
+  ]), box, meta);
+
+  unsubItems = onSnapshot(query(itemsCol(n.id), orderBy('order')), { includeMetadataChanges: true }, (snap) => {
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderItems();
+    healCounters(n.id, snap);
+  }, err => toast('Помилка: ' + err.code));
+
+  if (!n.title) title.focus();
+}
+
+function renderProgress(n) {
+  const { progress } = editor.els;
+  const total = items.length, done = items.filter(i => i.done).length;
+  if (!total) { progress.replaceChildren(); return; }
+  progress.replaceChildren(h('div', { class: 'pbar' }, h('i', { style: `width:${Math.round(done / total * 100)}%` })),
+    h('span', {}, `${done}/${total}`));
+}
+
+function renderItems() {
+  if (!editor?.els?.activeUl) return;
+  const { activeUl, doneUl, doneHead } = editor.els;
+  const active = items.filter(i => !i.done), done = items.filter(i => i.done);
+  syncList(activeUl, active);
+  syncList(doneUl, done);
+  doneHead.hidden = done.length === 0;
+  doneHead.replaceChildren(h('span', {}, `Відмічені (${done.length})`), h('span', {}, editor.els.doneOpen() ? '▲' : '▼'));
+  renderProgress();
+}
+// "Розумне" оновлення: не перемальовуємо весь список, щоб не збивати фокус і курсор
+function syncList(ul, arr) {
+  const existing = new Map([...ul.children].map(li => [li.dataset.id, li]));
+  arr.forEach((it, idx) => {
+    let li = itemEls.get(it.id);
+    if (!li) { li = makeItem(it); itemEls.set(it.id, li); }
+    updateItemEl(li, it);
+    if (ul.children[idx] !== li) ul.insertBefore(li, ul.children[idx] || null);
+    existing.delete(it.id);
+  });
+  existing.forEach((li, id) => { li.remove(); if (!items.find(i => i.id === id)) itemEls.delete(id); });
+}
+function makeItem(it) {
+  const id = it.id;
+  const cb = h('input', { type: 'checkbox', class: 'cb', 'aria-label': 'Відмітити' });
+  cb.addEventListener('change', () => toggleItem(id));
+  const tx = h('input', { class: 'item-text' });
+  tx.value = it.text;
+  tx.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tx.blur(); } });
+  tx.addEventListener('change', () => {
+    const v = tx.value.trim();
+    if (!v) return deleteItem(id);
+    track(updateDoc(doc(itemsCol(editor.id), id), { text: v }));
+  });
+  const by = h('span', { class: 'by' });
+  const del = h('button', { class: 'icon-btn del', 'aria-label': 'Видалити пункт', onclick: () => deleteItem(id) }, '×');
+  const li = h('li', { class: 'item' }, cb, tx, by, del);
+  li.dataset.id = id;
+  li._els = { cb, tx, by };
+  return li;
+}
+function updateItemEl(li, it) {
+  const { cb, tx, by } = li._els;
+  cb.checked = !!it.done;
+  if (document.activeElement !== tx && tx.value !== it.text) tx.value = it.text;
+  by.textContent = it.done && it.doneBy ? '✓ ' + nameOf(it.doneBy) : '';
+}
+
+function addItems(listId, texts) {
+  const b = writeBatch(db);
+  const t = Date.now();
+  texts.forEach((text, i) => b.set(doc(itemsCol(listId)), { text, done: false, order: t + i, by: me(), doneBy: null }));
+  b.update(doc(db, 'notes', listId), { itemsTotal: increment(texts.length), ...touch() });
+  track(b.commit());
+}
+function toggleItem(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  const b = writeBatch(db);
+  b.update(doc(itemsCol(editor.id), id), { done: !it.done, doneBy: it.done ? null : me() });
+  b.update(doc(db, 'notes', editor.id), { itemsDone: increment(it.done ? -1 : 1), ...touch() });
+  track(b.commit());
+}
+function deleteItem(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  const b = writeBatch(db);
+  b.delete(doc(itemsCol(editor.id), id));
+  b.update(doc(db, 'notes', editor.id), { itemsTotal: increment(-1), itemsDone: increment(it.done ? -1 : 0), ...touch() });
+  track(b.commit());
+}
+function uncheckAll(listId) {
+  const done = items.filter(i => i.done); if (!done.length) return;
+  const b = writeBatch(db);
+  done.forEach(i => b.update(doc(itemsCol(listId), i.id), { done: false, doneBy: null }));
+  b.update(doc(db, 'notes', listId), { itemsDone: increment(-done.length), ...touch() });
+  track(b.commit()); toast('Галочки знято');
+}
+function clearDone(listId) {
+  const done = items.filter(i => i.done); if (!done.length) return;
+  if (!confirm(`Видалити ${done.length} відмічених пунктів?`)) return;
+  const b = writeBatch(db);
+  done.forEach(i => b.delete(doc(itemsCol(listId), i.id)));
+  b.update(doc(db, 'notes', listId), { itemsTotal: increment(-done.length), itemsDone: increment(-done.length), ...touch() });
+  track(b.commit());
+}
+// Лічильники "3 з 12" на картці можуть розійтись, якщо обоє одночасно щось видаляли офлайн.
+// Коли список прийшов із сервера і локальних змін немає — звіряємо й виправляємо.
+function healCounters(listId, snap) {
+  if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+  const n = notes.find(x => x.id === listId); if (!n) return;
+  const total = items.length, done = items.filter(i => i.done).length;
+  if (n.itemsTotal !== total || n.itemsDone !== done)
+    track(updateDoc(doc(db, 'notes', listId), { itemsTotal: total, itemsDone: done }));
+}
+
+/* ---------- PWA ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
+</script>
+</body>
+</html>
