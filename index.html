@@ -209,10 +209,11 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
    ========================================================= */
 .sheet-wrap{position:fixed;inset:0;z-index:50}
 .sheet-back{position:absolute;inset:0;background:rgba(10,12,18,.38);opacity:0;transition:opacity .25s}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:var(--surface);border-radius:24px 24px 0 0;
+.sheet{position:absolute;left:0;right:0;bottom:var(--kb);max-height:calc(100dvh - var(--kb) - env(safe-area-inset-top) - 16px);overflow-y:auto;overscroll-behavior:contain;max-width:720px;margin:0 auto;background:var(--surface);border-radius:24px 24px 0 0;
   padding:8px 12px calc(16px + env(safe-area-inset-bottom));box-shadow:var(--shadow-lg);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .sheet-wrap.open .sheet{transform:none} .sheet-wrap.open .sheet-back{opacity:1}
 .grip{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet-handle{padding:6px 0 2px;margin:-8px -12px 0;touch-action:none;cursor:grab}
 .sheet-title{font-weight:700;font-size:15px;color:var(--muted);padding:2px 8px 8px}
 .sheet-row{display:flex;align-items:center;gap:14px;width:100%;padding:13px 10px;border-radius:14px;font-size:16px;font-weight:600;text-align:left}
 .sheet-row:active{background:color-mix(in srgb, var(--text) 6%, transparent)}
@@ -347,6 +348,13 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .opt.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .opt.sel .cat-dot{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 .sheet .field{height:48px}
+.edit-row{display:flex;gap:8px;align-items:center}
+.edit-row .field{flex:1}
+.save-btn{height:48px;padding:0 16px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;flex:0 0 auto;display:none}
+.sheet.editing .save-btn{display:block}
+.sheet.editing .hide-on-edit{display:none}
+.sheet.editing{padding-bottom:12px}
+.sheet.editing .sheet-label{padding-top:2px}
 
 /* ---------- кошик ---------- */
 .trash-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow-sm)}
@@ -718,10 +726,47 @@ function openSheet(title, rows, onClose) {
   const wrap = h('div', { class: 'sheet-wrap' });
   const close = () => { if (onClose) { const f = onClose; onClose = null; f(); } wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 260); if (closeSheet === close) closeSheet = null; };
   wrap.append(h('div', { class: 'sheet-back', onclick: close }),
-    h('div', { class: 'sheet', role: 'dialog' }, h('div', { class: 'grip' }), title ? h('div', { class: 'sheet-title' }, title) : null, ...rows));
+    h('div', { class: 'sheet', role: 'dialog' }, h('div', { class: 'sheet-handle' }, h('div', { class: 'grip' })), title ? h('div', { class: 'sheet-title' }, title) : null, ...rows));
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add('open'));
   closeSheet = close;
+  const panel = wrap.querySelector('.sheet'), back = wrap.querySelector('.sheet-back');
+  close.panel = panel;
+  // свайп вниз закриває шторку (за смужку зверху — завжди, за решту — коли шторка прокручена до верху)
+  let y0 = null, t0 = 0, dy = 0, dragging = false, fromHandle = false;
+  panel.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) return;
+    fromHandle = !!e.target.closest('.sheet-handle');
+    if (!fromHandle && (panel.scrollTop > 0 || e.target.closest('input, textarea'))) { y0 = null; return; }
+    y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; dragging = false;
+  }, { passive: true });
+  panel.addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    const d = e.touches[0].clientY - y0;
+    if (!dragging) {
+      if (d < 8) { if (d < -8 && !fromHandle) y0 = null; return; }
+      dragging = true; panel.style.transition = 'none'; back.style.transition = 'none';
+      if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
+    }
+    e.preventDefault();
+    dy = Math.max(0, d);
+    panel.style.transform = `translate3d(0,${dy}px,0)`;
+    back.style.opacity = String(Math.max(0, 1 - dy / (panel.offsetHeight || 1)));
+  }, { passive: false });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!dragging) return;
+    dragging = false;
+    const speed = dy / Math.max(1, performance.now() - t0); // px/мс
+    panel.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; back.style.transition = 'opacity .25s';
+    if (dy > Math.min(140, panel.offsetHeight * 0.3) || speed > 0.6) {
+      panel.style.transform = 'translate3d(0,100%,0)'; back.style.opacity = '0';
+      setTimeout(close, 200);
+    } else { panel.style.transform = ''; back.style.opacity = ''; }
+  };
+  panel.addEventListener('touchend', end);
+  panel.addEventListener('touchcancel', end);
   return close;
 }
 const sheetRow = (ic, label, fn, cls = '') => h('button', { class: 'sheet-row ' + cls, onclick: () => { if (closeSheet) closeSheet(); fn(); } }, icon(ic), h('span', {}, label));
@@ -1601,14 +1646,17 @@ function updateItemEl(li, it) {
 function openItemSheet(id) {
   const it = items.find(i => i.id === id); if (!it) return;
   const listId = editor.id;
-  const field = h('input', { class: 'field', value: it.text, enterkeyhint: 'done' });
+  const field = h('input', { class: 'field', value: it.text, enterkeyhint: 'done', autocomplete: 'off' });
+  const saveBtn = h('button', { class: 'save-btn', type: 'button' }, 'Зберегти');
   const saveText = () => {
     const v = field.value.trim();
     const cur = items.find(i => i.id === id);
     if (!cur || !v || v === cur.text) return;
     track(updateDoc(doc(itemsCol(listId), id), { text: v }));
   };
-  field.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); field.blur(); if (closeSheet) closeSheet(); } });
+  field.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (closeSheet) closeSheet(); } });
+  saveBtn.addEventListener('pointerdown', e => e.preventDefault()); // щоб клавіатура не сховалась раніше за тап
+  saveBtn.onclick = () => { if (closeSheet) closeSheet(); };
   const cur = catOf(it);
   const cats = h('div', { class: 'opts' }, CATS.map(([k, name, color]) =>
     h('button', { class: 'opt' + (k === cur ? ' sel' : ''), onclick: () => {
@@ -1625,13 +1673,22 @@ function openItemSheet(id) {
       track(updateDoc(doc(itemsCol(listId), id), { who: uid }));
       if (closeSheet) closeSheet();
     } }, uid ? avatar(uid, 'xs') : null, name)));
-  openSheet(null, [
-    h('div', { class: 'sheet-label' }, 'Пункт'), h('div', { class: 'pad' }, field),
-    ...(it.done ? [] : [h('div', { class: 'sheet-label' }, 'Хто бере'), whoRow]),
-    h('div', { class: 'sheet-label' }, 'Відділ'), cats,
-    h('div', { class: 'sep' }),
-    sheetRow('trash', 'Видалити пункт', () => deleteItem(id), 'danger')
+  const close = openSheet(null, [
+    h('div', { class: 'sheet-label' }, 'Пункт'), h('div', { class: 'pad edit-row' }, field, saveBtn),
+    h('div', { class: 'hide-on-edit' },
+      ...(it.done ? [] : [h('div', { class: 'sheet-label' }, 'Хто бере'), whoRow]),
+      h('div', { class: 'sheet-label' }, 'Відділ'), cats,
+      h('div', { class: 'sep' }),
+      sheetRow('trash', 'Видалити пункт', () => deleteItem(id), 'danger'))
   ], saveText);
+  // поки редагуєш текст — шторка стає одним рядком над клавіатурою
+  const panel = close.panel;
+  field.addEventListener('focus', () => {
+    panel.classList.add('editing');
+    const end = field.value.length; try { field.setSelectionRange(end, end); } catch {}
+    setTimeout(() => field.scrollIntoView({ block: 'nearest' }), 250);
+  });
+  field.addEventListener('blur', () => setTimeout(() => panel.classList.remove('editing'), 120));
 }
 
 /* ---------- перетягування ---------- */
