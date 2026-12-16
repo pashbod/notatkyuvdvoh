@@ -7,7 +7,7 @@ export const firebaseConfig = {
   storageBucket: "notatky-vdvoh.firebasestorage.app",
   messagingSenderId: "423234985237",
   appId: "1:423234985237:web:df9804fabf3f16c338dd1c"
-
+}
 // 2) Як показувати імена ("змінено 5 хв тому · Я", "✓ Вона"). Email — маленькими літерами.
 export const NAMES = {
   "your.email@gmail.com": "Я",
