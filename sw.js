@@ -1,7 +1,8 @@
 // Service worker: кешує файли застосунку, щоб він відкривався без інтернету.
-// Після будь-якої зміни файлів підніми версію (v2, v3…), щоб телефони підтягнули оновлення.
-const CACHE = 'notatky-v1';
+// Після будь-якої зміни файлів підніми версію (v3, v4…), щоб телефони підтягнули оновлення.
+const CACHE = 'notatky-v2';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500;1,600&family=Nunito:wght@400;600;700;800&display=swap';
 const SHELL = [
   './', './index.html', './firebase-config.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png',
@@ -9,7 +10,12 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(SHELL);
+    try { await c.add(FONTS_CSS); } catch (_) { /* шрифти не критичні */ }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -20,22 +26,25 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+function cacheFirst(req) {
+  return caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+    if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  }));
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Бібліотеки Firebase: версія зафіксована в URL, тож беремо з кешу
-  if (url.href.startsWith(FB)) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
-      return res;
-    })));
+  // Бібліотеки Firebase і шрифти: не змінюються, беремо з кешу
+  if (url.href.startsWith(FB) || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(cacheFirst(req));
     return;
   }
 
-  // Усе інше чуже (Firestore, Auth) не чіпаємо: у Firebase своя офлайн-логіка
+  // Firestore й Auth не чіпаємо: у Firebase своя офлайн-логіка
   if (url.origin !== self.location.origin) return;
 
   // Свої файли: віддаємо з кешу миттєво, а у фоні оновлюємо кеш з мережі

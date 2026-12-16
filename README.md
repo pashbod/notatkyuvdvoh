@@ -17,11 +17,11 @@
 ### 1. Firebase
 1. [console.firebase.google.com](https://console.firebase.google.com) → **Add project** (наприклад `notatky-vdvoh`). Analytics не потрібна.
 2. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable**.
-3. **Authentication → Users → Add user**: створи два акаунти, свій і її (email + пароль).
+3. Акаунти можна створити прямо в застосунку на вкладці **«Реєстрація»**. Зареєструватися зможуть лише email із `firestore.rules`.
 4. **Build → Firestore Database → Create database** → локація `europe-central2 (Warsaw)` → **production mode**.
 5. **Firestore → Rules** → встав вміст `firestore.rules`, заміни email на ваші → **Publish**.
 6. **Project settings (⚙️) → Your apps → `</>` (Web)** → зареєструй застосунок → скопіюй `firebaseConfig` у `firebase-config.js`.
-7. У `firebase-config.js` впиши ваші email і імена в `NAMES`.
+7. Ім'я, аватар і тему кожен змінює сам: тап по аватару вгорі праворуч.
 
 ### 2. GitHub Pages
 1. Новий репозиторій, наприклад `notatky`.

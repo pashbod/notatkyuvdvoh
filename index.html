@@ -11,123 +11,197 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Нотатки">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500;1,600&family=Nunito:wght@400;600;700;800&display=swap">
+<script>
+  // тема застосовується ще до відмальовки, щоб не було "блимання"
+  (function(){ try { var t = localStorage.getItem('theme') || 'system';
+    if (t !== 'system') document.documentElement.dataset.theme = t; } catch(e){} })();
+</script>
 <style>
 :root{
-  --bg:#f6f5f2; --card:#ffffff; --text:#1d1d1f; --muted:#7a7a80; --line:#e4e2dd;
-  --accent:#e0892b; --ok:#2f9e5b; --warn:#d9822b; --danger:#d64545;
-  --c-yellow:#fff4c2; --c-green:#dcf3e1; --c-blue:#dbeafe; --c-pink:#fde2ea; --c-purple:#ece3fb;
-  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+  --bg:#f7f3ea; --dots:#ddd5c2; --paper:#fffdf8; --text:#23283a; --muted:#857f6f; --line:#e9e2d2;
+  --accent:#2b6f6a; --accent-ink:#ffffff; --accent-soft:#dcebe7; --warn:#c8742c; --danger:#c2453d;
+  --n-yellow:#fbefb4; --n-green:#d8ecd9; --n-blue:#d7e6f5; --n-pink:#f8dde0; --n-purple:#e7dff5;
+  --tape:rgba(255,255,255,.55);
+  --shadow:0 1px 0 rgba(70,55,20,.05), 0 8px 20px -10px rgba(70,55,20,.25);
+  --serif:'Lora', Georgia, 'Times New Roman', serif;
+  --sans:'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
 }
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#141416; --card:#1f1f23; --text:#f2f2f4; --muted:#9a9aa2; --line:#2e2e34;
-    --c-yellow:#3b3520; --c-green:#1f3427; --c-blue:#1e2c40; --c-pink:#3d2230; --c-purple:#2e2640;
-    --shadow:none;
+:root[data-theme=dark]{
+  --bg:#141925; --dots:#232b3b; --paper:#1c2331; --text:#ebe7dc; --muted:#959aad; --line:#2b3446;
+  --accent:#7cc8b6; --accent-ink:#0f201c; --accent-soft:#1f3936; --warn:#e0a15c; --danger:#e57368;
+  --n-yellow:#3a3522; --n-green:#203529; --n-blue:#1e2e45; --n-pink:#3b2430; --n-purple:#2c2743;
+  --tape:rgba(255,255,255,.08); --shadow:0 8px 22px -12px rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme=light]){
+    --bg:#141925; --dots:#232b3b; --paper:#1c2331; --text:#ebe7dc; --muted:#959aad; --line:#2b3446;
+    --accent:#7cc8b6; --accent-ink:#0f201c; --accent-soft:#1f3936; --warn:#e0a15c; --danger:#e57368;
+    --n-yellow:#3a3522; --n-green:#203529; --n-blue:#1e2e45; --n-pink:#3b2430; --n-purple:#2c2743;
+    --tape:rgba(255,255,255,.08); --shadow:0 8px 22px -12px rgba(0,0,0,.6);
+    color-scheme: dark;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);
-  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+[hidden]{display:none !important}
+html,body{margin:0;color:var(--text);font:16px/1.5 var(--sans)}
+html{background:var(--bg)}
+body{min-height:100vh;
+  background:radial-gradient(var(--dots) 1.1px, transparent 1.4px) 0 0/22px 22px, var(--bg);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:0;outline:none;width:100%}
-.wrap{max-width:760px;margin:0 auto;padding:0 14px 110px}
+::placeholder{color:var(--muted);opacity:.8}
+.wrap{max-width:780px;margin:0 auto;padding:0 16px 120px}
 
-/* top bar */
-.top{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;align-items:center;gap:10px;
-  padding:10px 14px;max-width:760px;margin:0 auto}
-.brand{font-weight:700;font-size:20px;flex:1}
-.sync{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--card);color:var(--muted);
-  border:1px solid var(--line);white-space:nowrap}
-.sync::before{content:"●";margin-right:5px}
-.sync.ok::before{color:var(--ok)} .sync.busy::before{color:var(--accent)} .sync.off::before{color:var(--warn)}
-.link{color:var(--muted);font-size:14px}
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;
+  max-width:780px;margin:0 auto;background:linear-gradient(var(--bg) 75%, transparent)}
+.brand{font:italic 600 23px/1 var(--serif);flex:1;letter-spacing:-.01em;white-space:nowrap}
+.brand b{color:var(--accent);font-style:normal}
+.sync{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--paper);color:var(--muted);
+  border:1px solid var(--line);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.sync.busy i{background:var(--warn);animation:pulse 1s infinite} .sync.off i{background:var(--warn)}
+@keyframes pulse{50%{opacity:.3}}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
+  width:38px;height:38px;font-size:20px;flex:0 0 auto;background:var(--accent-soft);border:2px solid var(--paper);
+  box-shadow:0 0 0 1px var(--line)}
+.avatar.sm{width:20px;height:20px;font-size:11px;border-width:1px;box-shadow:none}
+.avatar.lg{width:84px;height:84px;font-size:44px}
+.av-teal{background:#cfe6e1}.av-coral{background:#f7d3c8}.av-plum{background:#e5d3ec}
+.av-ocean{background:#cfdff3}.av-olive{background:#e3e7c6}.av-rose{background:#f5d0dc}
+:root[data-theme=dark] .avatar{filter:saturate(.8) brightness(.75)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .avatar{filter:saturate(.8) brightness(.75)} }
 
-/* home */
-.search{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:4px 0 14px}
-.section-title{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 2px 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;
-  box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:6px;min-height:92px;overflow:hidden}
-.card h3{margin:0;font-size:16px;line-height:1.3;word-break:break-word}
-.card h3.untitled{color:var(--muted);font-weight:500}
+/* ---------- home ---------- */
+.search{display:block;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:11px 16px;margin:4px 0 6px;
+  box-shadow:var(--shadow)}
+.section-title{font:italic 600 15px var(--serif);color:var(--muted);margin:22px 4px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}
+.card{position:relative;background:var(--paper);border-radius:6px 6px 16px 6px;padding:18px 14px 12px;
+  box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:7px;min-height:110px;
+  transition:transform .15s}
+.card::before{content:"";position:absolute;top:-7px;left:50%;width:54px;height:16px;transform:translateX(-50%) rotate(-2deg);
+  background:var(--tape);border:1px solid rgba(0,0,0,.04);border-radius:2px;backdrop-filter:blur(2px)}
+.grid .card:nth-child(3n+1){transform:rotate(-.7deg)} .grid .card:nth-child(3n+2){transform:rotate(.5deg)}
+.card:active{transform:scale(.98) !important}
+.card h3{margin:0;font:700 17px/1.25 var(--serif);word-break:break-word}
+.card h3.untitled{color:var(--muted);font-style:italic;font-weight:600}
 .card .preview{font-size:14px;color:var(--muted);white-space:pre-wrap;word-break:break-word;
   display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.card .foot{margin-top:auto;font-size:11px;color:var(--muted)}
-.pbar{height:5px;border-radius:9px;background:var(--line);overflow:hidden}
-.pbar>i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .2s}
-[data-color=yellow]{background:var(--c-yellow)} [data-color=green]{background:var(--c-green)}
-[data-color=blue]{background:var(--c-blue)} [data-color=pink]{background:var(--c-pink)}
-[data-color=purple]{background:var(--c-purple)}
-.empty{text-align:center;color:var(--muted);padding:60px 20px}
+.card .foot{margin-top:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.kind{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.pbar{height:6px;border-radius:9px;background:rgba(127,127,127,.18);overflow:hidden}
+.pbar>i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .25s}
+[data-color=yellow]{background:var(--n-yellow)} [data-color=green]{background:var(--n-green)}
+[data-color=blue]{background:var(--n-blue)} [data-color=pink]{background:var(--n-pink)}
+[data-color=purple]{background:var(--n-purple)}
+.empty{text-align:center;color:var(--muted);padding:70px 20px;font:italic 500 17px var(--serif)}
+.empty .big{font-size:44px;display:block;margin-bottom:10px;font-style:normal}
 
-/* FAB */
-.fab-zone{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
+/* ---------- FAB ---------- */
+.fab-zone{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:20}
-.fab{width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;line-height:58px;
-  box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .15s}
+.fab{width:60px;height:60px;border-radius:20px;background:var(--accent);color:var(--accent-ink);font-size:32px;line-height:60px;
+  box-shadow:0 10px 24px -8px rgba(30,80,75,.6);transition:transform .2s}
 .fab.open{transform:rotate(45deg)}
-.fab-opt{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 16px;box-shadow:var(--shadow);font-weight:600}
+.fab-opt{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:11px 18px;box-shadow:var(--shadow);
+  font-weight:700;display:flex;gap:8px;align-items:center}
 
-/* editor */
-.ebar{display:flex;align-items:center;gap:4px;margin:2px -6px 6px}
-.icon-btn{min-width:40px;height:40px;border-radius:10px;font-size:19px;display:inline-flex;align-items:center;justify-content:center}
+/* ---------- editor ---------- */
+.ebar{display:flex;align-items:center;gap:2px;margin:0 -6px 8px}
+.icon-btn{min-width:42px;height:42px;border-radius:12px;font-size:19px;display:inline-flex;align-items:center;justify-content:center}
 .icon-btn:active{background:var(--line)}
-.icon-btn.on{color:var(--accent)}
+.icon-btn.on{background:var(--accent-soft)}
 .spacer{flex:1}
-.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:10px;box-shadow:var(--shadow)}
-.sheet button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:12px;box-shadow:var(--shadow)}
+.sheet button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:9px;font-weight:600}
 .sheet button:active{background:var(--line)}
 .sheet .danger{color:var(--danger)}
-.colors{display:flex;gap:10px;padding:8px}
-.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
-.dot.sel{border-color:var(--accent)}
-.editor{border-radius:var(--radius);padding:4px 2px}
-.editor.colored{padding:12px 12px}
-.title-input{font-size:22px;font-weight:700;padding:6px 0}
-.note-text{resize:none;min-height:55vh;padding:6px 0;line-height:1.55;overflow:hidden}
-.meta{font-size:12px;color:var(--muted);margin-top:10px}
+.colors{display:flex;gap:12px;padding:8px;flex-wrap:wrap}
+.dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:var(--paper)}
+.dot.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.editor{background:var(--paper);border-radius:8px 8px 20px 8px;padding:16px 16px 18px;box-shadow:var(--shadow);position:relative}
+.title-input{font:700 25px/1.25 var(--serif);padding:2px 0 8px;letter-spacing:-.01em}
+.note-text{resize:none;min-height:55vh;line-height:1.65;overflow:hidden;
+  background:repeating-linear-gradient(transparent 0 calc(1.65em - 1px), var(--line) calc(1.65em - 1px) 1.65em);
+  background-attachment:local;padding:0}
+.meta{font-size:12px;color:var(--muted);margin:12px 4px 0;display:flex;align-items:center;gap:6px}
 
-/* list */
-.add{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;
-  padding:4px 6px 4px 12px;margin:8px 0 6px;position:sticky;top:58px;z-index:5}
-.add input{padding:8px 0}
-.add button{background:var(--accent);color:#fff;border-radius:9px;min-width:38px;height:36px;font-size:22px}
-.progress-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:10px 2px}
+/* ---------- list ---------- */
+.add{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px dashed var(--line);border-radius:14px;
+  padding:4px 5px 4px 14px;margin:6px 0 4px}
+.add:focus-within{border-style:solid;border-color:var(--accent)}
+.add input{padding:9px 0}
+.add button{background:var(--accent);color:var(--accent-ink);border-radius:11px;min-width:40px;height:38px;font-size:23px;font-weight:700}
+.progress-row{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--muted);margin:12px 2px 4px}
 .progress-row .pbar{flex:1}
 .items{list-style:none;margin:0;padding:0}
-.item{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:2px 0}
-.item .cb{width:22px;height:22px;flex:0 0 22px;margin:0 6px 0 2px;accent-color:var(--ok)}
-.item .item-text{padding:10px 0}
-.item .by{font-size:11px;color:var(--muted);white-space:nowrap}
-.item .del{color:var(--muted);font-size:22px;opacity:.55}
+.item{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:1px 0}
+.item:last-child{border-bottom:0}
+.cb{appearance:none;-webkit-appearance:none;width:24px;height:24px;flex:0 0 24px;margin:0 2px;border-radius:8px;
+  border:2px solid var(--accent);background:transparent;cursor:pointer;transition:background .15s}
+.cb:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.item .item-text{padding:11px 0}
+.item .by{font-size:12px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:4px}
+.item .del{color:var(--muted);font-size:22px;opacity:.5;min-width:34px}
 .done-list .item-text{text-decoration:line-through;color:var(--muted)}
-.done-head{display:flex;width:100%;justify-content:space-between;color:var(--muted);font-size:14px;padding:16px 2px 6px}
+.done-head{display:flex;width:100%;justify-content:space-between;color:var(--muted);font:italic 600 15px var(--serif);padding:18px 2px 6px}
 
-/* login, misc */
-.login{max-width:360px;margin:12vh auto 0;display:flex;flex-direction:column;gap:10px;padding:0 6px}
-.login h1{margin:0 0 6px;font-size:28px}
-.login p{margin:0 0 10px;color:var(--muted)}
-.field{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.primary{background:var(--accent);color:#fff;border-radius:12px;padding:13px;font-weight:600}
+/* ---------- forms / settings ---------- */
+.panel{background:var(--paper);border-radius:10px 10px 22px 10px;box-shadow:var(--shadow);padding:22px 20px;margin:8px 0 16px}
+.panel h2{font:700 20px var(--serif);margin:0 0 14px}
+.login{max-width:380px;margin:8vh auto 0}
+.login .logo{font:italic 600 34px/1.1 var(--serif);margin:0 0 4px}
+.login .logo b{color:var(--accent);font-style:normal}
+.login .sub{margin:0 0 18px;color:var(--muted)}
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:16px;border:1px solid var(--line)}
+.tabs button{flex:1;padding:9px;border-radius:9px;font-weight:700;color:var(--muted)}
+.tabs button.on{background:var(--paper);color:var(--text);box-shadow:var(--shadow)}
+label.lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 2px 6px}
+.field{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.field:focus{border-color:var(--accent)}
+.primary{width:100%;background:var(--accent);color:var(--accent-ink);border-radius:13px;padding:14px;font-weight:800;margin-top:16px}
 .primary:disabled{opacity:.6}
-.err{color:var(--danger);font-size:14px;min-height:20px}
-.banner{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;
-  display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px}
+.ghost{width:100%;padding:12px;border-radius:12px;font-weight:700;color:var(--accent);margin-top:6px}
+.ghost.danger{color:var(--danger)}
+.msg{font-size:14px;min-height:20px;margin-top:10px;text-align:center}
+.msg.err{color:var(--danger)} .msg.ok{color:var(--accent)}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emoji-grid button{font-size:22px;aspect-ratio:1;border-radius:10px;border:2px solid transparent}
+.emoji-grid button.sel{border-color:var(--accent);background:var(--accent-soft)}
+.av-row{display:flex;gap:10px;flex-wrap:wrap}
+.av-row button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line)}
+.av-row button.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:10px 6px;border-radius:11px;border:1px solid var(--line);font-weight:700;font-size:14px}
+.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.profile-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.profile-head .who{font:700 22px var(--serif)} .profile-head .mail{color:var(--muted);font-size:14px}
+.banner{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:14px;
+  display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;box-shadow:var(--shadow)}
 .banner span{flex:1}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  background:#222;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:50;opacity:0;
   transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.95}
+.editor[data-color=yellow]{background:var(--n-yellow)} .editor[data-color=green]{background:var(--n-green)}
+.editor[data-color=blue]{background:var(--n-blue)} .editor[data-color=pink]{background:var(--n-pink)}
+.editor[data-color=purple]{background:var(--n-purple)}
+.editor[data-color] .add{background:rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="brand">Нотатки·Вдвох</div>
-  <div id="sync" class="sync ok" hidden>Синхронізовано</div>
-  <button id="logout" class="link" hidden>Вийти</button>
+<header class="top" id="topbar">
+  <div class="brand">Нотатки<b>·</b>Вдвох</div>
+  <div id="sync" class="sync" hidden><i></i><span>Синхронізовано</span></div>
+  <button id="me" class="avatar" hidden aria-label="Профіль"></button>
 </header>
 <main class="wrap" id="view"></main>
 <div class="fab-zone" id="fabZone" hidden></div>
@@ -135,7 +209,8 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:none;border:
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, deleteUser }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy,
@@ -146,7 +221,6 @@ import { firebaseConfig, NAMES } from './firebase-config.js';
 /* ---------- Firebase ---------- */
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-// Головне для офлайну: локальна база в браузері (IndexedDB) + черга змін
 const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
@@ -166,9 +240,20 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
   return el;
 }
-const me = () => auth.currentUser?.email || '';
-const nameOf = (email) => (email && (NAMES[email.toLowerCase()] || email.split('@')[0])) || '';
+const me = () => (auth.currentUser?.email || '').toLowerCase();
 const COLORS = ['', 'yellow', 'green', 'blue', 'pink', 'purple'];
+const AV_COLORS = ['teal', 'coral', 'plum', 'ocean', 'olive', 'rose'];
+const EMOJIS = ['🦊','🐻','🐱','🐶','🐰','🐼','🦉','🐸','🦄','🐝','🌻','🌙','⭐','🍓','🍕','☕'];
+let profiles = {};
+function prof(email) {
+  const e = (email || '').toLowerCase();
+  const p = profiles[e] || {};
+  return { name: p.name || NAMES?.[e] || (e ? e.split('@')[0] : ''), emoji: p.emoji || '🙂', color: p.color || 'teal' };
+}
+function avatar(email, size = '') {
+  const p = prof(email);
+  return h('span', { class: `avatar ${size} av-${p.color}`, title: p.name }, p.emoji);
+}
 function ago(ms) {
   if (!ms) return '';
   const s = (Date.now() - ms) / 1000;
@@ -181,42 +266,48 @@ function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight 
 let toastTimer;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
 }
-// "- 2 кг картоплі" / "1. Помідори" / "• Вода" → чистий текст пункту
 function parseLines(text) {
   return text.split(/\r?\n/)
     .map(l => l.replace(/^\s*(?:[-*•·–—]|\[\s?[xX✓]?\s?\]|☐|✅|☑️?|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim())
     .filter(l => l && !l.startsWith('#') && !/^\|/.test(l));
 }
 
+/* ---------- theme ---------- */
+function applyTheme(t) {
+  try { localStorage.setItem('theme', t); } catch {}
+  if (t === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#141925' : '#f7f3ea';
+}
+applyTheme(localStorage.getItem('theme') || 'system');
+
 /* ---------- sync indicator ---------- */
-// Firestore віддає локальні зміни миттєво, а проміс запису резолвиться,
-// лише коли сервер їх підтвердив. Тому лічимо "незавершені" проміси.
 let pending = 0;
 function track(p) {
   pending++; renderSync();
   p.catch(e => { console.error(e); toast('Помилка: ' + (e.code || e.message)); })
    .finally(() => { pending--; renderSync(); });
+  return p;
 }
 function renderSync() {
-  const el = $('#sync');
-  if (!navigator.onLine) { el.className = 'sync off'; el.textContent = 'Офлайн · збережено на телефоні'; }
-  else if (pending > 0) { el.className = 'sync busy'; el.textContent = 'Синхронізую…'; }
-  else { el.className = 'sync ok'; el.textContent = 'Синхронізовано'; }
+  const el = $('#sync'), label = el.querySelector('span');
+  if (!navigator.onLine) { el.className = 'sync off'; label.textContent = 'Офлайн · збережено'; }
+  else if (pending > 0) { el.className = 'sync busy'; label.textContent = 'Синхронізую…'; }
+  else { el.className = 'sync'; label.textContent = 'Синхронізовано'; }
 }
 addEventListener('online', renderSync);
 addEventListener('offline', renderSync);
 
 /* ---------- state ---------- */
-let notes = [];
-let notesLoaded = false;
-let unsubNotes = null, unsubItems = null;
+let notes = [], notesLoaded = false;
+let unsubNotes = null, unsubItems = null, unsubProfiles = null;
 let items = [];
 const itemEls = new Map();
-let editor = null;        // { id, type, waiting, els }
-let homeEls = null;
-let search = '';
+let editor = null, homeEls = null, search = '';
+let askedForProfile = false;
 
 /* ---------- debounced note patches ---------- */
 let patchBuf = {}, patchId = null, patchTimer = null;
@@ -236,52 +327,118 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 addEventListener('pagehide', flushPatch);
 
 /* ---------- auth ---------- */
-$('#logout').onclick = async () => {
-  if (!confirm('Вийти з акаунта?')) return;
-  await signOut(auth);
-};
+$('#me').onclick = () => { location.hash = '#/me'; };
 onAuthStateChanged(auth, (u) => {
-  if (unsubNotes) { unsubNotes(); unsubNotes = null; }
-  if (!u) { notes = []; notesLoaded = false; showLogin(); return; }
-  $('#sync').hidden = false; $('#logout').hidden = false;
-  renderSync();
-  track(waitForPendingWrites(db)); // зміни, що лишились у черзі з минулого разу
-  unsubNotes = onSnapshot(
-    query(collection(db, 'notes'), orderBy('updatedAt', 'desc')),
+  [unsubNotes, unsubProfiles].forEach(f => f && f());
+  unsubNotes = unsubProfiles = null;
+  if (!u) { notes = []; notesLoaded = false; profiles = {}; showLogin(); return; }
+  $('#topbar').hidden = false; $('#sync').hidden = false; $('#me').hidden = false;
+  renderSync(); renderMe();
+  track(waitForPendingWrites(db));
+  const onErr = (err) => {
+    console.error(err);
+    if (err.code === 'permission-denied') { toast('Цей акаунт не має доступу до нотатника'); signOut(auth); }
+    else toast('Помилка: ' + err.code);
+  };
+  unsubNotes = onSnapshot(query(collection(db, 'notes'), orderBy('updatedAt', 'desc')),
     { includeMetadataChanges: true },
-    (snap) => {
-      notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      notesLoaded = true;
-      onNotesChanged(snap.metadata.fromCache);
-    },
-    (err) => {
-      console.error(err);
-      if (err.code === 'permission-denied') {
-        toast('Цей акаунт не має доступу'); signOut(auth);
-      } else toast('Помилка: ' + err.code);
-    });
+    (snap) => { notes = snap.docs.map(d => ({ id: d.id, ...d.data() })); notesLoaded = true; onNotesChanged(snap.metadata.fromCache); },
+    onErr);
+  unsubProfiles = onSnapshot(collection(db, 'profiles'), { includeMetadataChanges: true }, (snap) => {
+    profiles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    renderMe();
+    if (homeEls) fillHome();
+    if (editor && !editor.waiting) { const n = notes.find(x => x.id === editor.id); if (n) updateEditor(n); if (items.length) renderItems(); }
+    // перший вхід без профілю → одразу на сторінку "Як тебе звати?"
+    if (!snap.metadata.fromCache && !profiles[me()] && !askedForProfile) {
+      askedForProfile = true; location.hash = '#/me';
+    }
+  }, onErr);
   route();
 });
+function renderMe() {
+  const b = $('#me'), p = prof(me());
+  b.className = `avatar av-${p.color}`; b.textContent = p.emoji; b.title = p.name;
+}
 
+/* ---------- login / sign up ---------- */
 function showLogin() {
-  $('#sync').hidden = true; $('#logout').hidden = true; $('#fabZone').hidden = true;
-  editor = null; homeEls = null;
-  const email = h('input', { class: 'field', type: 'email', placeholder: 'Email', autocomplete: 'username' });
-  const pass = h('input', { class: 'field', type: 'password', placeholder: 'Пароль', autocomplete: 'current-password' });
-  const err = h('div', { class: 'err' });
+  $('#topbar').hidden = true; $('#fabZone').hidden = true;
+  editor = null; homeEls = null; askedForProfile = false;
+  let mode = 'in';
+  const tIn = h('button', { type: 'button', class: 'on' }, 'Вхід');
+  const tUp = h('button', { type: 'button' }, 'Реєстрація');
+  const nameWrap = h('div', { hidden: true },
+    h('label', { class: 'lbl' }, 'Як тебе звати'),
+    h('input', { class: 'field', id: 'su-name', placeholder: 'Твоє ім\'я', autocomplete: 'nickname' }));
+  const email = h('input', { class: 'field', type: 'email', placeholder: 'name@gmail.com', autocomplete: 'username' });
+  const pass = h('input', { class: 'field', type: 'password', placeholder: 'Мінімум 6 символів', autocomplete: 'current-password' });
+  const msg = h('div', { class: 'msg' });
   const btn = h('button', { class: 'primary', type: 'submit' }, 'Увійти');
+  const forgot = h('button', { class: 'ghost', type: 'button' }, 'Забув пароль?');
+  const setMode = (m) => {
+    mode = m; tIn.classList.toggle('on', m === 'in'); tUp.classList.toggle('on', m === 'up');
+    nameWrap.hidden = m !== 'up'; forgot.hidden = m !== 'in';
+    btn.textContent = m === 'in' ? 'Увійти' : 'Створити акаунт';
+    pass.autocomplete = m === 'in' ? 'current-password' : 'new-password';
+    msg.textContent = ''; msg.className = 'msg';
+  };
+  tIn.onclick = () => setMode('in'); tUp.onclick = () => setMode('up');
+  const say = (t, ok) => { msg.textContent = t; msg.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const errText = (c) => ({
+    'auth/network-request-failed': 'Немає інтернету. Вхід і реєстрація потребують мережі.',
+    'auth/invalid-credential': 'Невірний email або пароль',
+    'auth/wrong-password': 'Невірний email або пароль',
+    'auth/user-not-found': 'Такого акаунта немає. Перейди на «Реєстрація».',
+    'auth/email-already-in-use': 'Цей email вже зареєстрований. Спробуй «Вхід» або «Забув пароль?»',
+    'auth/weak-password': 'Пароль занадто короткий (мінімум 6 символів)',
+    'auth/invalid-email': 'Схоже, email введено з помилкою',
+    'auth/operation-not-allowed': 'У Firebase не ввімкнено вхід через Email/Password',
+    'auth/admin-restricted-operation': 'Реєстрацію вимкнено в налаштуваннях Firebase',
+    'auth/too-many-requests': 'Забагато спроб. Зачекай кілька хвилин.'
+  }[c] || 'Помилка: ' + c);
+
+  forgot.onclick = async () => {
+    if (!email.value.trim()) return say('Введи email, і я надішлю лист для скидання пароля');
+    try { await sendPasswordResetEmail(auth, email.value.trim()); say('Лист надіслано. Перевір пошту (і «Спам»).', true); }
+    catch (ex) { say(errText(ex.code)); }
+  };
+
   const form = h('form', { class: 'login' },
-    h('h1', {}, '📝 Нотатки'), h('p', {}, 'Спільний нотатник, який працює і без інтернету.'),
-    email, pass, btn, err);
+    h('div', { class: 'logo' }, 'Нотатки', h('b', {}, '·'), 'Вдвох'),
+    h('p', { class: 'sub' }, 'Спільний блокнот для двох. Працює навіть без інтернету.'),
+    h('div', { class: 'panel' },
+      h('div', { class: 'tabs' }, tIn, tUp),
+      nameWrap,
+      h('label', { class: 'lbl' }, 'Email'), email,
+      h('label', { class: 'lbl' }, 'Пароль'), pass,
+      btn, forgot, msg));
+
   form.onsubmit = async (e) => {
-    e.preventDefault(); err.textContent = ''; btn.disabled = true;
-    try { await signInWithEmailAndPassword(auth, email.value.trim(), pass.value); }
-    catch (ex) {
-      err.textContent = ex.code === 'auth/network-request-failed'
-        ? 'Немає інтернету. Перший вхід потребує мережі.'
-        : (ex.code === 'auth/invalid-credential' || ex.code === 'auth/wrong-password' || ex.code === 'auth/user-not-found')
-          ? 'Невірний email або пароль' : 'Помилка: ' + ex.code;
-    } finally { btn.disabled = false; }
+    e.preventDefault(); msg.textContent = ''; btn.disabled = true;
+    const em = email.value.trim();
+    try {
+      if (mode === 'in') {
+        await signInWithEmailAndPassword(auth, em, pass.value);
+      } else {
+        const name = $('#su-name').value.trim();
+        if (!name) { say('Напиши, як тебе звати'); return; }
+        const cred = await createUserWithEmailAndPassword(auth, em, pass.value);
+        try {
+          await setDoc(doc(db, 'profiles', em.toLowerCase()),
+            { name, emoji: EMOJIS[Math.floor(Math.random() * 8)], color: AV_COLORS[Math.floor(Math.random() * AV_COLORS.length)], updatedAt: Date.now() });
+          askedForProfile = true; // ім'я вже є, не перекидаємо в профіль
+          location.hash = '#/';
+        } catch (ex) {
+          if (ex.code === 'permission-denied') {
+            // email не в списку дозволених у Security Rules → прибираємо щойно створений акаунт
+            await deleteUser(cred.user).catch(() => signOut(auth));
+            say('Цього email немає в списку дозволених. Додай його у firestore.rules.');
+          } else throw ex;
+        }
+      }
+    } catch (ex) { say(errText(ex.code)); }
+    finally { btn.disabled = false; }
   };
   view.replaceChildren(form);
 }
@@ -292,9 +449,12 @@ function route() {
   if (!auth.currentUser) return;
   flushPatch();
   leaveEditor();
+  homeEls = null;
   const m = location.hash.match(/^#\/n\/(.+)$/);
-  if (m) { homeEls = null; $('#fabZone').hidden = true; openEditor(decodeURIComponent(m[1])); }
+  if (location.hash === '#/me') { $('#fabZone').hidden = true; renderProfile(); }
+  else if (m) { $('#fabZone').hidden = true; openEditor(decodeURIComponent(m[1])); }
   else renderHome();
+  scrollTo(0, 0);
 }
 function onNotesChanged(fromCache) {
   if (editor) {
@@ -308,18 +468,73 @@ function onNotesChanged(fromCache) {
   } else if (homeEls) fillHome();
 }
 
+/* ---------- profile / settings ---------- */
+function renderProfile() {
+  editor = null;
+  const p = prof(me());
+  let emoji = p.emoji, color = p.color;
+  const big = h('span', { class: `avatar lg av-${color}` }, emoji);
+  const who = h('div', { class: 'who' }, p.name);
+  const name = h('input', { class: 'field', value: profiles[me()]?.name || '', placeholder: 'Як тебе звати', maxlength: 30 });
+  const refresh = () => {
+    big.className = `avatar lg av-${color}`; big.textContent = emoji;
+    who.textContent = name.value.trim() || p.name;
+    emojiGrid.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.textContent === emoji));
+    colorRow.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.c === color));
+  };
+  name.addEventListener('input', refresh);
+  const emojiGrid = h('div', { class: 'emoji-grid' },
+    EMOJIS.map(e => h('button', { type: 'button', onclick: () => { emoji = e; refresh(); } }, e)));
+  const colorRow = h('div', { class: 'av-row' },
+    AV_COLORS.map(c => { const b = h('button', { type: 'button', class: `av-${c}`, 'aria-label': c, onclick: () => { color = c; refresh(); } }); b.dataset.c = c; return b; }));
+  const save = h('button', { class: 'primary' }, 'Зберегти');
+  save.onclick = () => {
+    const nm = name.value.trim();
+    if (!nm) { toast('Напиши ім\'я'); name.focus(); return; }
+    track(setDoc(doc(db, 'profiles', me()), { name: nm, emoji, color, updatedAt: Date.now() }, { merge: true }));
+    toast('Збережено'); location.hash = '#/';
+  };
+  const curTheme = localStorage.getItem('theme') || 'system';
+  const seg = h('div', { class: 'seg' }, [['system', 'Як у системі'], ['light', '☀️ Світла'], ['dark', '🌙 Темна']].map(([v, l]) =>
+    h('button', { class: v === curTheme ? 'on' : '', onclick: (e) => {
+      applyTheme(v); seg.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on');
+    } }, l)));
+
+  const isFirst = !profiles[me()];
+  view.replaceChildren(
+    h('div', { class: 'ebar' },
+      isFirst ? null : h('button', { class: 'icon-btn', 'aria-label': 'Назад', onclick: () => { location.hash = '#/'; } }, '←')),
+    h('div', { class: 'panel' },
+      isFirst ? h('h2', {}, 'Привіт! Як тебе звати? 👋') : null,
+      h('div', { class: 'profile-head' }, big, h('div', {}, who, h('div', { class: 'mail' }, me()))),
+      h('label', { class: 'lbl' }, 'Ім\'я'), name,
+      h('label', { class: 'lbl' }, 'Аватар'), emojiGrid,
+      h('label', { class: 'lbl' }, 'Колір'), colorRow,
+      save),
+    h('div', { class: 'panel' }, h('h2', {}, 'Вигляд'), seg),
+    h('div', { class: 'panel' }, h('h2', {}, 'Акаунт'),
+      h('button', { class: 'ghost', onclick: async () => {
+        try { await sendPasswordResetEmail(auth, me()); toast('Лист для зміни пароля надіслано на пошту'); }
+        catch (ex) { toast('Помилка: ' + ex.code); }
+      } }, '🔑 Змінити пароль'),
+      h('button', { class: 'ghost danger', onclick: async () => { if (confirm('Вийти з акаунта?')) await signOut(auth); } }, 'Вийти'))
+  );
+  refresh();
+  if (isFirst) name.focus();
+}
+
 /* ---------- home ---------- */
 function renderHome() {
   editor = null;
-  const searchInput = h('input', { class: 'search', type: 'search', placeholder: '🔍 Пошук', value: search });
+  const searchInput = h('input', { class: 'search', type: 'search', placeholder: 'Пошук у нотатках…', value: search });
   searchInput.addEventListener('input', () => { search = searchInput.value; fillHome(); });
   const body = h('div');
   const parts = [searchInput];
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (isIOS && !navigator.standalone && !localStorage.getItem('hideInstall')) {
     const b = h('div', { class: 'banner' },
-      h('span', {}, 'Додай на головний екран: кнопка «Поділитися» → «На початковий екран». Так нотатник відкриватиметься й офлайн.'),
-      h('button', { class: 'link', onclick: () => { localStorage.setItem('hideInstall', '1'); b.remove(); } }, '✕'));
+      h('span', {}, '📲 Додай на головний екран: «Поділитися» → «На початковий екран». Так нотатник відкриватиметься й офлайн.'),
+      h('button', { class: 'icon-btn', style: 'min-width:28px;height:28px', onclick: () => { localStorage.setItem('hideInstall', '1'); b.remove(); } }, '✕'));
     parts.push(b);
   }
   parts.push(body);
@@ -334,23 +549,26 @@ function fillHome() {
   const list = q ? notes.filter(n => ((n.title || '') + '\n' + (n.text || '')).toLowerCase().includes(q)) : notes;
   const pinned = list.filter(n => n.pinned), rest = list.filter(n => !n.pinned);
   const out = [];
-  if (!notesLoaded) out.push(h('div', { class: 'empty' }, 'Завантаження…'));
-  else if (!list.length) out.push(h('div', { class: 'empty' }, q ? 'Нічого не знайдено' : 'Поки порожньо. Натисни «+», щоб створити нотатку або список.'));
+  if (!notesLoaded) out.push(h('div', { class: 'empty' }, 'Гортаю блокнот…'));
+  else if (!list.length) out.push(h('div', { class: 'empty' },
+    h('span', { class: 'big' }, q ? '🔎' : '🗒️'), q ? 'Нічого не знайдено' : 'Блокнот поки порожній. Тисни «+» внизу.'));
   if (pinned.length) out.push(h('div', { class: 'section-title' }, '📌 Закріплені'), h('div', { class: 'grid' }, pinned.map(card)));
   if (rest.length) {
-    if (pinned.length) out.push(h('div', { class: 'section-title' }, 'Інші'));
+    out.push(h('div', { class: 'section-title' }, pinned.length ? 'Інші' : 'Усі нотатки'));
     out.push(h('div', { class: 'grid' }, rest.map(card)));
   }
   homeEls.body.replaceChildren(...out);
 }
 function card(n) {
-  const kids = [h('h3', { class: n.title ? '' : 'untitled' }, (n.type === 'list' ? '☑️ ' : '') + (n.title || 'Без назви'))];
+  const kids = [];
+  if (n.type === 'list') kids.push(h('div', { class: 'kind' }, 'Список'));
+  kids.push(h('h3', { class: n.title ? '' : 'untitled' }, n.title || 'Без назви'));
   if (n.type === 'list') {
     const total = n.itemsTotal || 0, done = n.itemsDone || 0;
-    kids.push(h('div', { class: 'preview' }, total ? `${done} з ${total} відмічено` : 'Порожній список'));
+    kids.push(h('div', { class: 'preview' }, total ? (done === total ? `Усе готово ✨ (${total})` : `${done} з ${total}`) : 'Поки порожньо'));
     if (total) kids.push(h('div', { class: 'pbar' }, h('i', { style: `width:${Math.round(done / total * 100)}%` })));
   } else if (n.text) kids.push(h('div', { class: 'preview' }, n.text.slice(0, 300)));
-  kids.push(h('div', { class: 'foot' }, [ago(n.updatedAt), nameOf(n.updatedBy)].filter(Boolean).join(' · ')));
+  kids.push(h('div', { class: 'foot' }, n.updatedBy ? avatar(n.updatedBy, 'sm') : null, ago(n.updatedAt)));
   return h('button', { class: 'card', 'data-color': n.color || null,
     onclick: () => { location.hash = '#/n/' + encodeURIComponent(n.id); } }, kids);
 }
@@ -359,7 +577,7 @@ function renderFab() {
   let open = false;
   const opts = h('div', { style: 'display:none;flex-direction:column;align-items:flex-end;gap:10px' },
     h('button', { class: 'fab-opt', onclick: () => createNote('list') }, '☑️ Список'),
-    h('button', { class: 'fab-opt', onclick: () => createNote('note') }, '📝 Нотатка'));
+    h('button', { class: 'fab-opt', onclick: () => createNote('note') }, '✍️ Нотатка'));
   const fab = h('button', { class: 'fab', 'aria-label': 'Створити' }, '+');
   fab.onclick = () => { open = !open; fab.classList.toggle('open', open); opts.style.display = open ? 'flex' : 'none'; };
   zone.replaceChildren(opts, fab);
@@ -367,7 +585,6 @@ function renderFab() {
 function createNote(type) {
   const ref = doc(collection(db, 'notes'));
   const now = Date.now();
-  // НЕ чекаємо await: офлайн проміс висітиме до появи інтернету
   track(setDoc(ref, { type, title: '', text: '', pinned: false, color: '',
     createdAt: now, createdBy: me(), updatedAt: now, updatedBy: me(), itemsTotal: 0, itemsDone: 0 }));
   location.hash = '#/n/' + ref.id;
@@ -378,7 +595,7 @@ function openEditor(id) {
   const n = notes.find(x => x.id === id);
   if (!n) {
     editor = { id, waiting: true };
-    view.replaceChildren(h('div', { class: 'empty' }, 'Завантаження…'));
+    view.replaceChildren(h('div', { class: 'empty' }, 'Відкриваю…'));
     return;
   }
   editor = { id, type: n.type, els: {} };
@@ -386,12 +603,12 @@ function openEditor(id) {
   updateEditor(n);
 }
 function leaveEditor() {
-  if (!editor || editor.waiting) { editor = null; return; }
+  if (!editor || editor.waiting || !editor.els?.title) { editor = null; return; }
   const { id, els, type } = editor;
   if (unsubItems) { unsubItems(); unsubItems = null; }
   const n = notes.find(x => x.id === id);
   const isEmpty = !els.title.value.trim() && (type === 'list' ? items.length === 0 : !els.text.value.trim());
-  if (n && isEmpty) track(deleteDoc(doc(db, 'notes', id))); // порожні нотатки не засмічують список
+  if (n && isEmpty) track(deleteDoc(doc(db, 'notes', id)));
   items = []; itemEls.clear(); editor = null;
 }
 function editorBar(n, extraMenu) {
@@ -419,19 +636,17 @@ function editorBar(n, extraMenu) {
   return [h('div', { class: 'ebar' }, back, h('div', { class: 'spacer' }), pin, palette, more), sheet];
 }
 function updateEditor(n) {
-  if (!editor || editor.waiting || !editor.els.title) return;
+  if (!editor || editor.waiting || !editor.els?.title) return;
   const { els } = editor;
-  // Не перезаписуємо поле, в якому людина зараз пише
   if (document.activeElement !== els.title && els.title.value !== (n.title || '') && patchId !== n.id) els.title.value = n.title || '';
   if (els.text && document.activeElement !== els.text && els.text.value !== (n.text || '') && patchId !== n.id) {
     els.text.value = n.text || ''; grow(els.text);
   }
   els.pin.classList.toggle('on', !!n.pinned);
-  els.box.dataset.color = n.color || '';
-  els.box.classList.toggle('colored', !!n.color);
-  if (!n.color) delete els.box.dataset.color;
-  els.meta.textContent = ['Змінено ' + ago(n.updatedAt), nameOf(n.updatedBy)].filter(Boolean).join(' · ');
-  if (els.progress) renderProgress(n);
+  if (n.color) els.box.dataset.color = n.color; else delete els.box.dataset.color;
+  const p = prof(n.updatedBy);
+  els.meta.replaceChildren(...(n.updatedBy ? [avatar(n.updatedBy, 'sm'), `${p.name} · ${ago(n.updatedAt)}`] : []));
+  if (els.progress) renderProgress();
 }
 async function deleteNote(id) {
   const n = notes.find(x => x.id === id);
@@ -443,13 +658,14 @@ async function deleteNote(id) {
     b.delete(doc(db, 'notes', id));
     track(b.commit());
   } catch (e) { toast('Помилка: ' + e.code); return; }
-  editor = null; patchBuf = {}; patchId = null;
+  if (unsubItems) { unsubItems(); unsubItems = null; }
+  editor = null; patchBuf = {}; patchId = null; items = []; itemEls.clear();
   location.hash = '#/';
 }
 
 /* ---------- note editor ---------- */
 function mountNote(n) {
-  const title = h('input', { class: 'title-input', placeholder: 'Назва', value: n.title || '' });
+  const title = h('input', { class: 'title-input', placeholder: 'Заголовок', value: n.title || '' });
   title.addEventListener('input', () => queuePatch(n.id, { title: title.value }));
   title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); text.focus(); } });
   const text = h('textarea', { class: 'note-text', placeholder: 'Пиши тут…' });
@@ -477,7 +693,7 @@ function mountList(n) {
   title.addEventListener('input', () => queuePatch(n.id, { title: title.value }));
   title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addInput.focus(); } });
 
-  const addInput = h('input', { placeholder: 'Додати пункт… (можна вставити цілий список)', enterkeyhint: 'enter' });
+  const addInput = h('input', { placeholder: 'Додати пункт…', enterkeyhint: 'enter' });
   const addBtn = h('button', { 'aria-label': 'Додати' }, '+');
   const submit = () => {
     const lines = parseLines(addInput.value);
@@ -523,15 +739,13 @@ function mountList(n) {
 
   if (!n.title) title.focus();
 }
-
-function renderProgress(n) {
+function renderProgress() {
   const { progress } = editor.els;
   const total = items.length, done = items.filter(i => i.done).length;
   if (!total) { progress.replaceChildren(); return; }
   progress.replaceChildren(h('div', { class: 'pbar' }, h('i', { style: `width:${Math.round(done / total * 100)}%` })),
-    h('span', {}, `${done}/${total}`));
+    h('span', {}, done === total ? 'Усе ✨' : `${done}/${total}`));
 }
-
 function renderItems() {
   if (!editor?.els?.activeUl) return;
   const { activeUl, doneUl, doneHead } = editor.els;
@@ -539,10 +753,9 @@ function renderItems() {
   syncList(activeUl, active);
   syncList(doneUl, done);
   doneHead.hidden = done.length === 0;
-  doneHead.replaceChildren(h('span', {}, `Відмічені (${done.length})`), h('span', {}, editor.els.doneOpen() ? '▲' : '▼'));
+  doneHead.replaceChildren(h('span', {}, `Відмічені (${done.length})`), h('span', {}, editor.els.doneOpen() ? '▴' : '▾'));
   renderProgress();
 }
-// "Розумне" оновлення: не перемальовуємо весь список, щоб не збивати фокус і курсор
 function syncList(ul, arr) {
   const existing = new Map([...ul.children].map(li => [li.dataset.id, li]));
   arr.forEach((it, idx) => {
@@ -577,9 +790,8 @@ function updateItemEl(li, it) {
   const { cb, tx, by } = li._els;
   cb.checked = !!it.done;
   if (document.activeElement !== tx && tx.value !== it.text) tx.value = it.text;
-  by.textContent = it.done && it.doneBy ? '✓ ' + nameOf(it.doneBy) : '';
+  by.replaceChildren(...(it.done && it.doneBy ? [avatar(it.doneBy, 'sm')] : []));
 }
-
 function addItems(listId, texts) {
   const b = writeBatch(db);
   const t = Date.now();
@@ -616,8 +828,6 @@ function clearDone(listId) {
   b.update(doc(db, 'notes', listId), { itemsTotal: increment(-done.length), itemsDone: increment(-done.length), ...touch() });
   track(b.commit());
 }
-// Лічильники "3 з 12" на картці можуть розійтись, якщо обоє одночасно щось видаляли офлайн.
-// Коли список прийшов із сервера і локальних змін немає — звіряємо й виправляємо.
 function healCounters(listId, snap) {
   if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
   const n = notes.find(x => x.id === listId); if (!n) return;

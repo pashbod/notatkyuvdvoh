@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Тільки ці два акаунти можуть читати й писати. Заміни email на свої (маленькими літерами).
+    // Тільки ці два акаунти мають доступ. Заміни email на свої (маленькими літерами).
     function allowed() {
       return request.auth != null
         && request.auth.token.email in ['your.email@gmail.com', 'her.email@gmail.com'];
@@ -11,6 +11,11 @@ service cloud.firestore {
       match /items/{itemId} {
         allow read, write: if allowed();
       }
+    }
+    // Профілі (ім'я, аватар): читати можуть обоє, змінювати — тільки свій
+    match /profiles/{email} {
+      allow read: if allowed();
+      allow write: if allowed() && request.auth.token.email == email;
     }
   }
 }
