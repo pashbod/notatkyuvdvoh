@@ -454,6 +454,7 @@ const AV = { indigo: ['#6366f1', '#8b5cf6'], coral: ['#fb7185', '#f97316'], teal
 const AV_KEYS = Object.keys(AV);
 const AV_LEGACY = { plum: 'indigo', ocean: 'teal', olive: 'green', rose: 'pink' };
 let profiles = {};
+let profilesLoaded = false;
 function prof(uid) {
   const p = profiles[uid] || {};
   let color = AV_LEGACY[p.color] || p.color;
@@ -477,7 +478,34 @@ function ago(ms) {
   return new Date(ms).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' });
 }
 const short = (t, n = 24) => (t || '').length > n ? t.slice(0, n) + '…' : (t || '');
-function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+function grow(ta) {
+  // на мить "auto" робить сторінку коротшою, і браузер відкидає прокрутку вгору — запам'ятовуємо й повертаємо
+  const y = window.scrollY;
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+  if (window.scrollY !== y) window.scrollTo(0, y);
+  keepCaretVisible(ta);
+}
+function keepCaretVisible(ta) {
+  if (document.activeElement !== ta) return;
+  // де приблизно курсор: частка тексту до курсора × висота поля
+  const r = ta.getBoundingClientRect();
+  const lineH = parseFloat(getComputedStyle(ta).lineHeight) || 26;
+  const before = ta.value.slice(0, ta.selectionEnd);
+  const mirror = keepCaretVisible.m || (keepCaretVisible.m = Object.assign(document.createElement('div'), { className: 'note-text-mirror' }));
+  const cs = getComputedStyle(ta);
+  Object.assign(mirror.style, { position: 'absolute', visibility: 'hidden', top: '0', left: '-9999px', width: r.width + 'px', whiteSpace: 'pre-wrap', wordWrap: 'break-word',
+    font: cs.font, lineHeight: cs.lineHeight, padding: cs.padding, letterSpacing: cs.letterSpacing });
+  mirror.textContent = before + '\u200b';
+  document.body.append(mirror);
+  const caretY = r.top + mirror.scrollHeight;
+  mirror.remove();
+  const vv = window.visualViewport;
+  const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  const top = (topbar.hidden ? 0 : topbar.offsetHeight);
+  if (caretY > bottom - 24) window.scrollBy(0, caretY - bottom + lineH + 24);
+  else if (caretY - lineH < top + 8) window.scrollBy(0, caretY - lineH - top - 16);
+}
 let toastTimer;
 function toast(msg, action, ms = 2400) {
   const t = $('#toast');
@@ -863,7 +891,7 @@ async function sharePairCode() {
 /* ================= Вхід ================= */
 onAuthStateChanged(auth, async (u) => {
   stopListeners(); pairId = null; pairData = null;
-  if (!u) { notes = []; notesLoaded = false; profiles = {}; showLogin(); return; }
+  if (!u) { notes = []; notesLoaded = false; profiles = {}; profilesLoaded = false; showLogin(); return; }
   setChrome(null);
   view.replaceChildren(h('div', { class: 'empty' }, 'Відкриваю блокнот…'));
   let pid = localStorage.getItem('pair:' + u.uid);
@@ -905,6 +933,7 @@ function startApp() {
   }, () => {});
   unsubProfiles = onSnapshot(profilesCol(), { includeMetadataChanges: true }, (snap) => {
     profiles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    if (snap.docs.length || !snap.metadata.fromCache) profilesLoaded = true;
     if (!snap.metadata.fromCache && !profiles[me()]) {
       const pendingName = localStorage.getItem('pendingName');
       if (pendingName) {
@@ -1122,7 +1151,7 @@ function gRow(ic, label, sub, fn, cls = '') {
 function renderProfile() {
   editor = null;
   view.dataset.dirty = '0';
-  const isFirst = !profiles[me()];
+  const isFirst = profilesLoaded && !profiles[me()]; // поки профілі не завантажились — не вважаємо, що профілю немає
   setChrome(isFirst ? 'profile-first' : 'profile');
   if (isFirst) topbar.querySelector('.back')?.remove();
   const p = prof(me());
@@ -1131,32 +1160,43 @@ function renderProfile() {
   const name = h('input', { class: 'field', value: profiles[me()]?.name || '', placeholder: 'Твоє ім\'я', maxlength: 30 });
   const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
   const dirty = () => { view.dataset.dirty = '1'; };
+  // кожна зміна пишеться одразу й тільки своїм полем — нічого не перезаписується "заодно"
+  const saveField = (patch, msg) => {
+    track(setDoc(profileRef(), { ...patch, updatedAt: Date.now() }, { merge: true }));
+    if (msg) toast(msg, null, 1500);
+  };
+  let nameTimer = 0;
   const colorRow = h('div', { class: 'colors-row' }, AV_KEYS.map(c => {
     const b = h('button', { type: 'button', 'aria-label': c, style: `background:linear-gradient(135deg, ${AV[c][0]}, ${AV[c][1]})`,
-      onclick: () => { color = c; dirty(); refresh(); } });
+      onclick: () => { color = c; refresh(); saveField({ color: c }); } });
     b.dataset.c = c; return b;
   }));
-  const removePhoto = h('button', { class: 'linkish', type: 'button', style: 'color:var(--danger);padding-top:8px', onclick: () => { photo = null; dirty(); refresh(); } }, 'Прибрати фото');
+  const removePhoto = h('button', { class: 'linkish', type: 'button', style: 'color:var(--danger);padding-top:8px', onclick: () => { photo = null; refresh(); saveField({ photo: null }, 'Фото прибрано'); } }, 'Прибрати фото');
   const refresh = () => {
     paintAvatar(big, { color, photo, name: name.value.trim() || p.name }, 'lg');
     colorRow.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.c === color));
     colorRow.parentElement && (colorLbl.hidden = !!photo, colorRow.hidden = !!photo);
     removePhoto.hidden = !photo;
   };
-  name.addEventListener('input', () => { dirty(); refresh(); });
+  name.addEventListener('input', () => {
+    dirty(); refresh();
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => { const nm = name.value.trim(); if (nm) saveField({ name: nm }); view.dataset.dirty = '0'; }, 700);
+  });
   fileIn.addEventListener('change', async () => {
     const f = fileIn.files?.[0]; fileIn.value = '';
     if (!f) return;
-    try { photo = await squarePhoto(f, 200); dirty(); refresh(); toast('Тепер натисни «Зберегти»'); }
+    try { photo = await squarePhoto(f, 200); refresh(); saveField({ photo }, 'Фото збережено'); }
     catch { toast('Не вдалося відкрити це фото'); }
   });
-  const save = h('button', { class: 'primary' }, 'Зберегти');
+  const save = h('button', { class: 'primary' }, isFirst ? 'Готово' : 'Готово');
   save.onclick = () => {
     const nm = name.value.trim();
     if (!nm) { toast('Напиши ім\'я'); name.focus(); return; }
-    track(setDoc(profileRef(), { name: nm, color, photo: photo || null, updatedAt: Date.now() }, { merge: true }));
+    clearTimeout(nameTimer);
+    if (nm !== profiles[me()]?.name) saveField({ name: nm });
     view.dataset.dirty = '0';
-    toast('Збережено'); location.hash = '#/';
+    location.hash = '#/';
   };
   const colorLbl = h('label', { class: 'field-lbl', style: 'text-align:center' }, 'Колір аватарки');
   const card = h('div', { class: 'profile-card' },
@@ -1419,14 +1459,14 @@ function renderTrash() {
       if (!confirm(`Видалити «${n.title || 'Без назви'}» назавжди?`)) return;
       try { await destroyNote(n.id); } catch (e) { toast('Помилка: ' + e.code); }
     } }, icon('trash', 'sm'))));
-  view.replaceChildren(
+  view.replaceChildren(...[
     h('p', { class: 'lead-muted' }, `Видалені нотатки лежать тут ${TRASH_DAYS} днів, потім зникають назавжди.`),
     ...(rows.length ? rows : [h('div', { class: 'empty' }, h('div', { class: 'tiles' }, h('div', { class: 'tile', 'data-color': '' }, icon('bin', 'lg'))), h('h3', {}, 'Кошик порожній'))]),
     rows.length ? h('button', { class: 'secondary', style: 'margin-top:18px;color:var(--danger)', onclick: async () => {
       if (!confirm(`Видалити назавжди всі нотатки з кошика (${rows.length})?`)) return;
       for (const n of del) { try { await destroyNote(n.id); } catch {} }
       toast('Кошик очищено');
-    } }, 'Очистити кошик') : null);
+    } }, 'Очистити кошик') : null].filter(Boolean));
 }
 function duplicateNote(id) {
   flushPatch();
@@ -1453,6 +1493,8 @@ function mountNote(n) {
   const text = h('textarea', { class: 'note-text', placeholder: 'Почни писати…' });
   text.value = n.text || '';
   text.addEventListener('input', () => { grow(text); queuePatch(n.id, { text: text.value }); });
+  text.addEventListener('focus', () => setTimeout(() => keepCaretVisible(text), 300));
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (document.activeElement === text) keepCaretVisible(text); });
   const meta = h('div', { class: 'meta' });
   const box = h('div', { class: 'editor', 'data-color': n.color || '' });
   Object.assign(editor.els, { title, text, meta, box });

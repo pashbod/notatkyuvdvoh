@@ -1,6 +1,6 @@
 // Service worker: кешує файли застосунку, щоб він відкривався без інтернету.
 // Після будь-якої зміни файлів підніми версію (v3, v4…), щоб телефони підтягнули оновлення.
-const CACHE = 'notatky-v10';
+const CACHE = 'notatky-v12';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@700&display=swap';
 const SHELL = [
